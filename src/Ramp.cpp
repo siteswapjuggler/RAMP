@@ -288,7 +288,8 @@ void _ramp<T>::setAutomation(bool _automated) {
 template <class T>
 float _ramp<T>::getCompletion() {
     if (dur == 0) return (float) 100.;
-    return (float)pos/(float)dur*100.0f;    // divide first: exactly 100 at the end
+    unsigned long val = (uint64_t)pos*10000/dur;    // rounded down, 100 only at the end
+    return val/100.0f;
 }
 
 template <class T>

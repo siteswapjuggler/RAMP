@@ -122,24 +122,21 @@ T ramp_interp(T A, T B, float u) {
   else return (A - (A - B) * u);
 }
 
-template<>
-uint8_t ramp_interp<uint8_t>(uint8_t A, uint8_t B, float u) {
+uint8_t ramp_interp(uint8_t A, uint8_t B, float u) {
   float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
   if (y < 0) y = 0;
   if (y > UINT8_MAX) y = UINT8_MAX;
   return (uint8_t)y;
 }
 
-template<>
-uint16_t ramp_interp<uint16_t>(uint16_t A, uint16_t B, float u) {
+uint16_t ramp_interp(uint16_t A, uint16_t B, float u) {
   float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
   if (y < 0) y = 0;
   if (y > UINT16_MAX) y = UINT16_MAX;
   return (uint16_t)y;
 }
 
-template<>
-uint32_t ramp_interp<uint32_t>(uint32_t A, uint32_t B, float u) {
+uint32_t ramp_interp(uint32_t A, uint32_t B, float u) {
   float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
   if (y < 0) y = 0;
   if (y > UINT32_MAX) y = UINT32_MAX;

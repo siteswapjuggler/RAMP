@@ -5,6 +5,7 @@
 #define Ramp_h
 
 #include "Arduino.h"
+#include "rgbColor.h"
 
 #ifndef M_PI
 #define M_PI 3.14159265358979323846
@@ -64,22 +65,6 @@ enum loop_mode {
 };
 
 /*-----------------------------
- COLOR STRUCTURE
- -----------------------------*/
-
-union rgbColor {
-  uint32_t value;
-  struct {
-    uint8_t b;
-    uint8_t g;
-    uint8_t r;
-    uint8_t _;
-  };
-  rgbColor(uint32_t v=0) : value(v & 0x00FFFFFF) {}
-  operator uint32_t() const { return value; }
-};
-
-/*-----------------------------
  GENERIC FUNCTIONS
  -----------------------------*/
 
@@ -91,6 +76,9 @@ float ramp_calc(float, ramp_mode);
 template<typename T>
 T ramp_interp(T, T, float);
 rgbColor ramp_interp(rgbColor, rgbColor, float);
+uint8_t ramp_interp(uint8_t, uint8_t, float);
+uint16_t ramp_interp(uint16_t, uint16_t, float);
+uint32_t ramp_interp(uint32_t, uint32_t, float);
 
 /*-----------------------------
  CLASS TEMPLATE

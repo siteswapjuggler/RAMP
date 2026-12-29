@@ -336,19 +336,28 @@ template class _ramp<rgbColor>;
  -----------------------------*/
 
 float powin(float k, uint8_t p) {
-    return pow(k,p);
+    return powf(k,p);
 }
 
 float powout(float k, uint8_t p) {
-    return 1-pow(1-k,p);
+    return 1-powf(1-k,p);
 }
 
 float powinout(float k, uint8_t p) {
     k *= 2;
     if (k<1)
-        return 0.5*pow(k,p);
-    return 1-0.5*fabs(pow(2-k,p));
+        return 0.5f*powf(k,p);
+    return 1-0.5f*fabsf(powf(2-k,p));
 }
+
+// on ESP8266, sinf and cosf take about 500 bytes of RAM more than sin and cos
+#ifdef ESP8266
+static float ramp_sin(float x) { return sin((double)x); }
+static float ramp_cos(float x) { return cos((double)x); }
+#else
+static float ramp_sin(float x) { return sinf(x); }
+static float ramp_cos(float x) { return cosf(x); }
+#endif
 
 float ramp_calc(float k, ramp_mode m) {
 
@@ -395,104 +404,104 @@ float ramp_calc(float k, ramp_mode m) {
             return powinout(k,5);
             
         case SINUSOIDAL_IN:
-            return 1-cos(k*(M_PI/2));
+            return 1-ramp_cos(k*((float)M_PI/2));
             
         case SINUSOIDAL_OUT:
-            return sin(k*(M_PI/2));
+            return ramp_sin(k*((float)M_PI/2));
             
         case SINUSOIDAL_INOUT:
-            return -0.5*(cos(M_PI*k)-1);
+            return -0.5f*(ramp_cos((float)M_PI*k)-1);
             
         case EXPONENTIAL_IN:
-            return pow(2,10*(k-1));
+            return powf(2,10*(k-1));
             
         case EXPONENTIAL_OUT:
-            return (1-pow(2,-10*k));
+            return (1-powf(2,-10*k));
             
         case EXPONENTIAL_INOUT:
-            k *= 2.;
+            k *= 2.0f;
             if (k<1)
-                return 0.5*pow(2,10*(k-1));
+                return 0.5f*powf(2,10*(k-1));
             k--;
-            return 0.5*(2-pow(2,-10*k));
+            return 0.5f*(2-powf(2,-10*k));
             
         case CIRCULAR_IN:
-            return -(sqrt(1-k*k)-1);
+            return -(sqrtf(1-k*k)-1);
             
         case CIRCULAR_OUT:
             k--;
-            return sqrt(1-k*k);
+            return sqrtf(1-k*k);
             
         case CIRCULAR_INOUT:
             k *= 2;
             if (k<1)
-                return -0.5*(sqrt(1-k*k)-1);
+                return -0.5f*(sqrtf(1-k*k)-1);
             k -= 2;
-            return 0.5*(sqrt(1-k*k)+1);
+            return 0.5f*(sqrtf(1-k*k)+1);
             
         case ELASTIC_IN:
             k -= 1;
             a = 1;
-            p = 0.3*1.5;
-            s = p*asin(1/a) / (2*M_PI);
-            return -a*pow(2,10*k)*sin((k-s)*(2*M_PI)/p);
+            p = 0.3f*1.5f;
+            s = p*asinf(1/a) / (2*(float)M_PI);
+            return -a*powf(2,10*k)*ramp_sin((k-s)*(2*(float)M_PI)/p);
             
         case ELASTIC_OUT:
             a = 1;
-            p = 0.3;
-            s = p*asin(1/a) / (2*M_PI);
-            return (a*pow(2,-10*k)*sin((k-s)*(2*M_PI)/p)+1);
+            p = 0.3f;
+            s = p*asinf(1/a) / (2*(float)M_PI);
+            return (a*powf(2,-10*k)*ramp_sin((k-s)*(2*(float)M_PI)/p)+1);
             
             
         case ELASTIC_INOUT:
             k = k*2 - 1;
             a = 1;
-            p = 0.3*1.5;
-            s = p*asin(1/a) / (2*M_PI);
+            p = 0.3f*1.5f;
+            s = p*asinf(1/a) / (2*(float)M_PI);
             if ((k + 1) < 1)
-                return -0.5*a*pow(2,10*k)*sin((k-s)*(2*M_PI)/p);
-            return a*pow(2,-10*k)*sin((k-s)*(2*M_PI)/p)*0.5+1;
+                return -0.5f*a*powf(2,10*k)*ramp_sin((k-s)*(2*(float)M_PI)/p);
+            return a*powf(2,-10*k)*ramp_sin((k-s)*(2*(float)M_PI)/p)*0.5f+1;
             
         case BACK_IN:
-            s = 1.70158;
+            s = 1.70158f;
             return k*k*((s+1)*k-s);
             
         case BACK_OUT:
             k--;
-            s = 1.70158;
+            s = 1.70158f;
             return k*k*((s+1)*k+s)+1;
             
         case BACK_INOUT:
             k *= 2;
-            s = 1.70158;
-            s *= 1.525;
+            s = 1.70158f;
+            s *= 1.525f;
             if (k < 1)
-                return 0.5*k*k*((s+1)*k-s);
+                return 0.5f*k*k*((s+1)*k-s);
             k -= 2;
-            return 0.5*k*k*((s+1)*k+s)+1;
+            return 0.5f*k*k*((s+1)*k+s)+1;
             
         case BOUNCE_IN:
             return 1-ramp_calc(1-k,BOUNCE_OUT);
             
         case BOUNCE_OUT:
-            if (k < (1/2.75))
-                return 7.5625*k*k;
-            if (k < (2/2.75)) {
-                k -= 1.5/2.75;
-                return 7.5625*k*k+0.75;
+            if (k < (1/2.75f))
+                return 7.5625f*k*k;
+            if (k < (2/2.75f)) {
+                k -= 1.5f/2.75f;
+                return 7.5625f*k*k+0.75f;
             }
-            if (k < (2.5/2.75)) {
-                k -= (2.25/2.75);
-                return 7.5625*k*k+0.9375;
+            if (k < (2.5f/2.75f)) {
+                k -= (2.25f/2.75f);
+                return 7.5625f*k*k+0.9375f;
             }
-            k -= (2.625/2.75);
-            return 7.5625*k*k+0.984375;
+            k -= (2.625f/2.75f);
+            return 7.5625f*k*k+0.984375f;
             
         case BOUNCE_INOUT:
-            if (k < 0.5) {
-                return ramp_calc(k*2,BOUNCE_IN)*0.5;
+            if (k < 0.5f) {
+                return ramp_calc(k*2,BOUNCE_IN)*0.5f;
             }
-            return ramp_calc(k*2-1,BOUNCE_OUT)*0.5+0.5;
+            return ramp_calc(k*2-1,BOUNCE_OUT)*0.5f+0.5f;
             break;
             
         case LINEAR:

@@ -95,7 +95,7 @@ template <class T = unsigned char>
 class _ramp {
 private:
     unsigned long pos, dur, t;                 		// ramp position, duration and previous time
-	unsigned int  grain;							// grain
+	unsigned long grain;							// grain
     T val, A, B;                            		// actual, origin and destination values
     bool automated;                                 // automatic update or not
     bool paused;                            		// paused or not

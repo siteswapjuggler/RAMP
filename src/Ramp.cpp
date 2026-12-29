@@ -86,13 +86,13 @@ T _ramp<T>::update() {
             // update ramp position within limits
             switch (speed) {
                 case FORWARD:
-                    if ((long long)pos + delta < dur) {
+                    if (delta < dur - pos) {
                         pos += delta;
                     }
                     else pos = dur;
                     break;
                 case BACKWARD:
-                    if ((long long)pos - delta > 0) {
+                    if (delta < pos) {
                         pos -= delta;
                     }
                     else pos = 0;

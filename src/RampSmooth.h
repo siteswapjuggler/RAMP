@@ -5,7 +5,6 @@
 #define RampSmooth_h
 
 #include "Arduino.h"
-#include "smoothFixed.h"
 
 /*-----------------------------
  MODES ENUM
@@ -29,13 +28,64 @@ enum smooth_calc : uint8_t {
 #define SMOOTH_CALC SMOOTH_FLOAT
 #endif
 
+/*-----------------------------
+ FIXED POINT NUMBER
+ -----------------------------*/
+
+// used by SMOOTH_NOFLOAT instead of a float
+// it is an integer that counts 65536ths of a unit: 65536 is 1, 98304 is 1.5
+// on AVR it is not smaller than a float, so it is left out
+
+#ifndef __AVR__
+struct fixed_number {
+    int64_t raw;
+
+    fixed_number() {}
+    fixed_number(float _val)  : raw(fromDecimal(_val)) {}
+    fixed_number(double _val) : raw(fromDecimal(_val)) {}
+    template <class V> fixed_number(V _val) : raw((int64_t)_val*65536) {}       // any integer
+
+    explicit operator uint32_t() const { return (uint32_t)(raw >> 16); }        // without the decimals
+    explicit operator float() const { return (float)raw/65536; }
+
+    // when a sketch gives constants, the compiler does this calculation itself
+    template <class V> static int64_t fromDecimal(V _val) {
+        if (_val >= (V)1e10) return (int64_t)10000000000*65536;
+        if (_val <= (V)-1e10) return (int64_t)-10000000000*65536;
+        return _val == _val ? (int64_t)(_val*65536) : 0;                        // 0 when it is not a number
+    }
+
+    static fixed_number fromRaw(int64_t _raw) {
+        fixed_number number;
+        number.raw = _raw;
+        return number;
+    }
+
+    fixed_number operator*(fixed_number) const;
+    fixed_number operator/(fixed_number) const;
+    fixed_number operator+(fixed_number b) const { return fromRaw(raw + b.raw); }
+    fixed_number operator-(fixed_number b) const { return fromRaw(raw - b.raw); }
+    fixed_number operator-() const               { return fromRaw(-raw); }
+
+    bool operator<(fixed_number b) const  { return raw < b.raw; }
+    bool operator>(fixed_number b) const  { return raw > b.raw; }
+    bool operator<=(fixed_number b) const { return raw <= b.raw; }
+    bool operator>=(fixed_number b) const { return raw >= b.raw; }
+    bool operator==(fixed_number b) const { return raw == b.raw; }
+    bool operator!=(fixed_number b) const { return raw != b.raw; }
+};
+#endif
+
+/*-----------------------------
+ NUMBER TYPES
+ -----------------------------*/
+
 // for each calculation mode: number is used to calculate, given is what the sketch writes
 template <class T, smooth_calc CALC> struct smooth_type { typedef float number;         typedef float given; };
 template <class T> struct smooth_type<T,SMOOTH_DOUBLE>  { typedef double number;        typedef double given; };
 
-// on AVR, fixed point is not smaller than float
 #ifndef __AVR__
-template <class T> struct smooth_type<T,SMOOTH_NOFLOAT> { typedef smooth_fixed number;  typedef double given; };
+template <class T> struct smooth_type<T,SMOOTH_NOFLOAT> { typedef fixed_number number;  typedef double given; };
 template <> struct smooth_type<float,SMOOTH_NOFLOAT>    { typedef float number;         typedef float given; };
 template <> struct smooth_type<double,SMOOTH_NOFLOAT>   { typedef double number;        typedef double given; };
 #endif

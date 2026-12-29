@@ -60,7 +60,7 @@ void loop() {
 - `src/Ramp.h`: the class, the modes, and `go()`, which picks the curve.
 - `src/Ramp.cpp`: everything else. `src/rgbColor.h`: the color type.
 - `src/RampSmooth.h` and `src/RampSmooth.cpp`: independent of `Ramp.h`. A move is planned in `go()`, and `update()` only reads the clock. Read `millis()` once per function, or `go()` at every `loop()` loses time.
-- `src/smoothFixed.h`: the number that replaces `float` with `SMOOTH_NOFLOAT`. The formulas of `RampSmooth.cpp` are written once, for all the types of number.
+- `fixed_number`, in `RampSmooth.h`: the number that replaces `float` with `SMOOTH_NOFLOAT`. The formulas are written once, for all the types of number.
 - No dynamic allocation: no `new`, `malloc`, `String` or `std::vector`.
 - Existing sketches must still compile and give the same values. A renamed function keeps its old name too.
 - Never test `RAMP_CALC` in `Ramp.cpp`, nor `SMOOTH_CALC` in `RampSmooth.cpp`: the Arduino IDE compiles them apart from the sketch. The `.h` reads it and passes it to the class as a template parameter.

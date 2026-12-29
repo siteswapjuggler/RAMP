@@ -42,15 +42,25 @@ static uint32_t toMillis(double _time) { return (uint32_t)(_time*1000); }
 
 #ifndef __AVR__
 
-static smooth_fixed keep(smooth_fixed _val) {
-    return within(_val, smooth_fixed::fromRaw(256), smooth_fixed(500000));
+// the whole part and the decimals are calculated apart, so that large numbers do not overflow
+
+fixed_number fixed_number::operator*(fixed_number b) const {
+    return fromRaw((raw >> 16)*b.raw + (((raw & 0xFFFF)*b.raw) >> 16));
 }
 
-static smooth_fixed half(smooth_fixed _val) {
-    return smooth_fixed::fromRaw(_val.raw/2);
+fixed_number fixed_number::operator/(fixed_number b) const {
+    return fromRaw(raw/b.raw*65536 + raw%b.raw*65536/b.raw);
 }
 
-static smooth_fixed root(smooth_fixed a, smooth_fixed b) {
+static fixed_number keep(fixed_number _val) {
+    return within(_val, fixed_number::fromRaw(256), fixed_number(500000));
+}
+
+static fixed_number half(fixed_number _val) {
+    return fixed_number::fromRaw(_val.raw/2);
+}
+
+static fixed_number root(fixed_number a, fixed_number b) {
     if (b <= 0) return 0;
     uint8_t shift = 0;                              // keep room for the product
     while (a.raw >> 31) { a.raw >>= 2; shift++; }
@@ -61,15 +71,15 @@ static smooth_fixed root(smooth_fixed a, smooth_fixed b) {
         uint64_t next = result | digit;
         if (next*next <= product) result = next;
     }
-    return smooth_fixed::fromRaw((int64_t)result << shift);
+    return fixed_number::fromRaw((int64_t)result << shift);
 }
 
 // 68719477 is 65536 * 2^20 / 1000
-static void toSeconds(uint32_t _ms, smooth_fixed& _time) {
+static void toSeconds(uint32_t _ms, fixed_number& _time) {
     _time.raw = ((uint64_t)_ms*68719477) >> 20;
 }
 
-static uint32_t toMillis(smooth_fixed _time) {
+static uint32_t toMillis(fixed_number _time) {
     return (uint32_t)((_time.raw*1000) >> 16);
 }
 

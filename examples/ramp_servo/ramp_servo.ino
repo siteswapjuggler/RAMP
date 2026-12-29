@@ -7,14 +7,25 @@
     signal wire of the servo on pin 9
     output of the joystick, or of a potentiometer, on pin A0
 
-  On an ESP32, install the ESP32Servo library, and include ESP32Servo.h instead of Servo.h.
+  These pins are for Uno and Mega. Change them on another board.
+
+  Libraries to install:
+    Uno R4   Servo, version 1.2.0 or later
+    ESP32    ESP32Servo
 */
 
 #include <Arduino.h>            // needed for PlatformIO
-#include <Servo.h>
 #include <Ramp.h>
 
-#define SPEED     60            // speed of the servo, in degrees per second
+#ifdef ESP32
+#include <ESP32Servo.h>
+#define JOYSTICK_MAX  4095      // highest value of analogRead()
+#else
+#include <Servo.h>
+#define JOYSTICK_MAX  1023
+#endif
+
+#define SPEED         60        // speed of the servo, in degrees per second
 
 const int servoPin = 9;
 const int joystickPin = A0;
@@ -47,5 +58,5 @@ void loop() {
 
 // angle asked by the joystick, from 0 to 180
 int readJoystick() {
-  return map(analogRead(joystickPin), 0, 1023, 0, 180);
+  return map(analogRead(joystickPin), 0, JOYSTICK_MAX, 0, 180);
 }

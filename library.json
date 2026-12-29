@@ -1,0 +1,22 @@
+{
+  "name": "Ramp",
+  "version": "0.7.0",
+  "description": "Move a value to another one over time, with a choice of curves. Works with integers, decimal numbers and RGB colors. Useful to animate LEDs, servos and more, without blocking your sketch.",
+  "keywords": "ramp, interpolation, easing, animation, fade, led, rgb, servo",
+  "homepage": "https://github.com/siteswapjuggler/RAMP",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/siteswapjuggler/RAMP.git"
+  },
+  "authors": [
+    {
+      "name": "Sylvain Garnavault",
+      "url": "https://github.com/siteswapjuggler",
+      "maintainer": true
+    }
+  ],
+  "license": "GPL-3.0-only",
+  "frameworks": "arduino",
+  "platforms": "*",
+  "headers": "Ramp.h"
+}

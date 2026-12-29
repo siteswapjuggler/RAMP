@@ -25,17 +25,17 @@ static N within(N _val, N _low, N _high) {
 }
 
 static float keep(float _val)   { return within(_val, 1e-9f, 1e9f); }
-static double keep(double _val) { return within(_val, 1e-9, 1e9); }
+static double keep(double _val) { return within(_val, (double)1e-9, (double)1e9); }     // some Teensy read 1e-9 as a float
 
 static float half(float _val)   { return _val*0.5f; }
-static double half(double _val) { return _val*0.5; }
+static double half(double _val) { return _val*0.5f; }
 
 // square root of a product, rounding can make it a tiny negative number
 static float root(float a, float b)    { return b > 0 ? sqrtf(a*b) : 0; }
 static double root(double a, double b) { return b > 0 ? sqrt(a*b) : 0; }
 
 static void toSeconds(uint32_t _ms, float& _time)  { _time = _ms*0.001f; }
-static void toSeconds(uint32_t _ms, double& _time) { _time = _ms*0.001; }
+static void toSeconds(uint32_t _ms, double& _time) { _time = _ms*(1/(double)1000); }
 
 static uint32_t toMillis(float _time)  { return (uint32_t)(_time*1000); }
 static uint32_t toMillis(double _time) { return (uint32_t)(_time*1000); }

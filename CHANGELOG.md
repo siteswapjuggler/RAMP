@@ -2,6 +2,12 @@
 
 Changes that matter when you write a sketch with Ramp. Dates are those of the git tags. Versions 0.1 and 0.2 have no tag and no known date.
 
+## Unreleased
+
+- Added `Smooth.h`, to move a value with a speed and an acceleration. The target can change at any time. See [Smooth](README.md#smooth).
+- With `Smooth.h`, `setScale()` lets you write in centimeters and read in steps, for example. `SMOOTH_CALC` chooses how it calculates.
+- New examples to play with, from the keyboard or a button: `simple_smooth`, `smooth_button`, `smooth_scale`, and `ramp_serial` for ramps.
+
 ## 0.8.0 - 2026-12-29
 
 ### Added

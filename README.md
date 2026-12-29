@@ -3,6 +3,8 @@ Arduino Interpolation Library
 
 A ramp takes a number from one value to another, little by little. Use it to fade an LED or to move a servo smoothly.
 
+If the target can change on the way, look at [Smooth](#smooth).
+
 ## Examples
 
 This sketch slowly turns on an LED on pin 9:
@@ -176,6 +178,112 @@ For example, from 1000000030 to 1000000090, a value can be wrong by 60. The solu
 
 	#define RAMP_CALC RAMP_DELTA
 	#include <Ramp.h>
+
+## Smooth
+
+A ramp has a duration. A smooth has a speed and an acceleration: it starts and stops gently, even if you change the target on the way. Use it for the brightness of an LED, the position of a sprite on a screen, the angle of a servo, or any other number.
+
+With this sketch, an LED on pin 9 gently follows a knob on pin A0 of an Uno:
+
+	#include <Smooth.h>
+
+	smooth light;                           // create a smooth, it starts at 0
+
+	void setup() {
+	}
+
+	void loop() {
+	  light.go(analogRead(A0) / 4, 200, 400);   // target, speed, acceleration
+	  analogWrite(9, light.update());
+	}
+
+The speed is in units per second. The unit is the one of your value: pixels, degrees, levels of brightness... The acceleration is the speed gained every second. To move a sprite, use one smooth for x and one for y:
+
+	x.go(120, 60, 30);                      // go to pixel 120, at 60 pixels per second, gaining 30 every second
+	x.go(120, 60);                          // the same, with the last acceleration
+	x.go(120);                              // the same, with the last speed and acceleration
+
+* Without an acceleration, the speed is constant. Without a speed, `go()` goes straight to the value.
+* The names are the same as for ramps: **smooth** for a `byte`, **smoothInt**, **smoothLong**, **smoothFloat**... There is no smooth for colors.
+* Do not use a smooth inside an interrupt, the functions given to `attachInterrupt()`. Read your button or your sensor in `loop()`.
+
+To try it, open the example `simple_smooth` and change the target with your keyboard, or `smooth_button` with a button and an LED.
+
+### Smooth methods
+
+* **go()** go to a new value, you can call it at any time
+* **update()** calculate the current value and return it
+* **stop()** slow down, then stop
+
+* **getValue()** get the current value, without an update
+* **getTarget()** get the target, or the place of the stop after `stop()`
+* **getSpeed()** get the current speed, negative when the value goes down
+* **getTargetSpeed()** get the speed given to `go()`
+* **getAcceleration()** get the acceleration given to `go()`
+
+* **isRunning()** `true` while the value is moving
+* **isFinished()** `true` at the end of the move
+
+* **setTargetSpeed()** change the speed, even on the way
+* **setAcceleration()** change the acceleration, even on the way
+* **setScale()** write in your own unit, see below
+* **setOvershoot()** choose what to do when the target is too close, see below
+
+### Scale
+
+You think in centimeters, but a motor counts in steps. With a scale, **you write in your unit and you read in the unit of the hardware**:
+
+	smoothLong motor;
+
+	motor.setScale(100);                    // 1 cm is 100 steps
+	motor.go(12.5, 2, 1.5);                 // 12.5 cm, at 2 cm per second
+	long steps = motor.update();            // goes up to 1250 steps
+
+To write in another unit, change the number:
+
+| You write in | You read in | Scale |
+|---|---|---|
+| centimeters | steps | `100` |
+| millimeters | steps | `10` |
+| meters | steps | `10000` |
+| percents | brightness, from 0 to 255 | `2.55` |
+| meters | pixels, with 20 pixels for 1 meter | `20` |
+
+* Call `setScale()` first, before the other functions.
+* `go()`, `setTargetSpeed()` and `setAcceleration()` use your unit. `update()` and all the **get** functions use the one of the hardware.
+* A negative scale reverses the direction.
+
+The example `smooth_scale` shows it without a motor.
+
+### Target too close
+
+If you change the target on the way, the new one may be too close to stop in time. Choose what happens before calling `go()`:
+
+	x.setOvershoot(SMOOTH_ALLOW);
+
+| Mode | What happens |
+|---|---|
+| **SMOOTH_BRAKE** | the default: brakes harder, and stops on the target |
+| **SMOOTH_ALLOW** | keeps the acceleration, goes past the target, then comes back |
+| **SMOOTH_CLAMP** | keeps the acceleration, then stops dead on the target |
+
+**SMOOTH_ALLOW** looks natural for a sprite. Avoid it when the value must not go past a limit, such as the end of a servo.
+
+### Smooth calculation mode
+
+As with ramps, you can choose how it calculates, with one line before the `#include`:
+
+	#define SMOOTH_CALC SMOOTH_NOFLOAT
+	#include <Smooth.h>
+
+| Mode | When to choose it |
+|---|---|
+| **SMOOTH_FLOAT** | the default, good for most sketches |
+| **SMOOTH_NOFLOAT** | a faster `update()` on ESP32-C3: 3 µs instead of 14 |
+| **SMOOTH_DOUBLE** | distances above 16 million, on a 32-bit board |
+
+* Write the same line in all the files of your sketch.
+* **SMOOTH_NOFLOAT** goes up to 500000 per second, and changes nothing on Uno and Mega.
 
 ## Memory
 

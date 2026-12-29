@@ -21,7 +21,7 @@ void loop() {
 - `go(value, duration, curve, loop)`: only the value is required. Durations are in milliseconds.
 - Call `go()` when something happens (a key, a button, a sensor), not only in `setup()`.
 - Call `update()` at every `loop()`, and avoid long `delay()` calls: the value only moves in `update()`.
-- Do not call `go()` at every `loop()`: it starts a new ramp each time, from the current value.
+- Do not call `go()` of a ramp at every `loop()`: it starts a new ramp each time, from the current value.
 - `ramp` and `rampByte` only hold 0 to 255. Use `rampInt`, `rampLong` or `rampFloat` for other numbers, `rampColor` for colors.
 - Write the curve directly in `go()`. With a curve in a variable, the sketch keeps all 31 curves and gets bigger.
 - With a loop mode, `isFinished()` is true at the end of each round, and the ramp goes on.
@@ -29,13 +29,35 @@ void loop() {
 - For values above 16 million, write `#define RAMP_CALC RAMP_DELTA` before `#include <Ramp.h>`, in every file that includes it.
 - `ESP8266SSDP.h` and `Ramp.h` cannot be in the same file: both define `NONE`.
 
+### When the target changes on the way
+
+Use `Smooth.h` instead of `Ramp.h`: the value has a speed and an acceleration, so it starts and stops gently.
+
+```cpp
+#include <Smooth.h>
+
+smoothInt x;                              // a sprite, an LED, a servo...
+
+void loop() {
+  x.go(analogRead(A0), 200, 400);         // target, units per second, speed gained every second
+  Serial.println(x.update());
+}
+```
+
+- Here, `go()` can be called at every `loop()`, but never in an interrupt.
+- `setScale(100)` comes first, before the speed. Then `go()` takes your unit, and `update()` returns 100 times more.
+- `setOvershoot()` applies to the next `go()`. With `SMOOTH_ALLOW`, the value can go past the target: do not use it with a mechanical limit.
+- There are no curves, loops, pause or colors in `Smooth.h`.
+
 ## Changing the library
 
 - `src/Ramp.h`: the class, the modes, and `go()`, which picks the curve.
 - `src/Ramp.cpp`: everything else. `src/rgbColor.h`: the color type.
+- `src/Smooth.h` and `src/Smooth.cpp`: independent of `Ramp.h`. A move is planned in `go()`, and `update()` only reads the clock.
+- `src/smoothFixed.h`: the number that replaces `float` with `SMOOTH_NOFLOAT`. The formulas of `Smooth.cpp` are written once, for all the types of number.
 - No dynamic allocation: no `new`, `malloc`, `String` or `std::vector`.
 - Existing sketches must still compile and give the same values. A renamed function keeps its old name too.
-- Never test `RAMP_CALC` in `Ramp.cpp`: the Arduino IDE compiles it apart from the sketch. `Ramp.h` reads it and passes it to the class as a template parameter.
+- Never test `RAMP_CALC` in `Ramp.cpp`, nor `SMOOTH_CALC` in `Smooth.cpp`: the Arduino IDE compiles them apart from the sketch. The `.h` reads it and passes it to the class as a template parameter.
 - Each curve is written twice, in the two `calc_curve()` functions: once for `float` and `double`, once in fixed point. Change both.
 - An `int` has 16 bits on Uno and 32 on ESP32. Cast before a product: `(uint32_t)a * b`.
 - Keep the same version in `library.properties` and `library.json`, and add a line to `CHANGELOG.md`.

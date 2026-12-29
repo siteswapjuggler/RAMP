@@ -18,5 +18,5 @@
   "license": "GPL-3.0-only",
   "frameworks": "arduino",
   "platforms": "*",
-  "headers": "Ramp.h"
+  "headers": ["Ramp.h", "Smooth.h"]
 }

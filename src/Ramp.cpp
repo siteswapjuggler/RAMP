@@ -98,13 +98,16 @@ T _ramp<T>::update() {
                     break;
             }
         
-            // update value according to the new position
-            if (mode != NONE and dur > 0 and A != B) {
-                float u = ramp_calc((float)pos/(float)dur,mode);
-                val = ramp_interp(A, B, u);
+            // update value according to the new position, both ends are exact
+            if (pos == dur or A == B) {
+                val = B;
+            }
+            else if (pos == 0) {
+                val = A;
             }
             else {
-                val = B;
+                float u = ramp_calc((float)pos/(float)dur,mode);
+                val = ramp_interp(A, B, u);
             }
         }
     }

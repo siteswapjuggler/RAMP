@@ -9,6 +9,7 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 - `rampColor`: a ramp for RGB colors. Red, green and blue are interpolated separately.
 - `rgbColor`: a color type, written as `0xRRGGBB`. Read or set its channels with `.r`, `.g` and `.b`, or the whole color with `.value`.
 - An `rgbColor` can be multiplied by a number to dim or brighten it: `color * 0.5` or `color *= 0.5`. Each channel stays between 0 and 255.
+- `RAMP_CALC`: chooses how ramps are calculated. `RAMP_FLOAT` is the default, `RAMP_DELTA` is accurate on large numbers, `RAMP_DOUBLE` too on 32-bit boards, and `RAMP_NOFLOAT` is the smallest and the fastest on Uno. See [Calculation mode](README.md#calculation-mode) in the README.
 - New example `simple_servo`: moves a servo back and forth between two angles.
 
 ### Changed
@@ -17,8 +18,9 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 - Loops no longer drift: the time past the end of a round now counts for the next one. A sketch with a loop may run a little faster than before.
 - `go(value, duration, NONE)` now goes straight to the value, and `getDuration()` then returns 0. Before, the value never changed.
 - Curves are computed in a lighter way: a whole value may differ by 1 at rare points of a curve.
-- Less flash: `simple_test` goes from 7860 to 7660 bytes on Uno, and loses 1.7 to 8 KB on 32-bit boards. In RAM, a `ramp` goes from 25 to 28 bytes on Uno, from 24 to 28 on RP2040, Teensy 4.0 and Uno R4, and from 36 to 28 on ESP8266 and ESP32.
-- `Ramp.h` now declares the types `rgbColor` and `rampColor`, and the functions `rgb_scale8` and `ramp_interp`. A sketch that defines its own `rgbColor` type may no longer compile: rename yours.
+- Less flash: a sketch only keeps the curves it uses. `simple_test` goes from 7860 to 4256 bytes on Uno, and loses 5.7 to 15 KB on 32-bit boards.
+- In RAM, a `ramp` goes from 25 to 30 bytes on Uno, from 24 to 32 on RP2040, Teensy 4.0 and Uno R4, and from 36 to 32 on ESP8266 and ESP32.
+- `Ramp.h` now declares the types `rgbColor`, `rampColor`, `calc_mode`, `calc_type` and `ramp_function`, and the functions `rgb_scale8`, `ramp_interp`, `ramp_find`, `ramp_curve` and `ramp_any_curve`. A sketch that defines its own `rgbColor` type, for example, may no longer compile: rename yours.
 
 ### Fixed
 

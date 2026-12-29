@@ -95,3 +95,42 @@ Unless mentionned all time/duration values are in ms.
 * **ONCEBACKWARD**
 * **LOOPBACKWARD**
 * **BACKANDFORTH**
+
+## Calculation mode
+
+By default, ramps are calculated with `float` numbers. Define **RAMP_CALC** before you include the library to choose another way:
+
+	#define RAMP_CALC RAMP_NOFLOAT
+	#include <Ramp.h>
+
+| Mode | What it does | When to use it | Flash on Uno |
+|---|---|---|---|
+| **RAMP_FLOAT** | everything in `float`, this is the default | most sketches | 3318 bytes |
+| **RAMP_DELTA** | starts from an integer, only the distance covered is in `float` | large numbers | 3496 bytes |
+| **RAMP_DOUBLE** | everything in `double` | large numbers and large distances, on a 32-bit board | 3318 bytes |
+| **RAMP_NOFLOAT** | integers and colors without any `float` | when flash or time is short, on a board such as Uno | 2518 bytes |
+
+Sizes are those of a sketch with one `rampInt` in **LINEAR** mode.
+
+* Write the `#define` line before each `#include <Ramp.h>`, with the same mode in all the files of your sketch. If two files share a ramp but not the mode, the values are wrong and there is no error message. A build option such as `-DRAMP_CALC=RAMP_NOFLOAT` sets the mode everywhere at once.
+* **RAMP_DOUBLE** changes nothing on AVR boards, where a `double` is a `float`.
+* **RAMP_NOFLOAT** is also the fastest on Uno: an `update()` takes about 56 µs instead of 99 in **LINEAR** mode, and 70 µs instead of 431 in **CUBIC_INOUT** mode (cycles counted in a simulator).
+* With **RAMP_NOFLOAT**, `rampFloat`, `rampDouble` and `getCompletion()` still work, but they bring back the `float` code and its size.
+* **RAMP_NOFLOAT** cuts the distance into 65536 steps. On ramps of one minute or less, an integer is less than 0.02 % of the distance away from the exact value, plus one unit at most. With the **CIRCULAR** modes, this can reach 0.12 % where the curve is vertical. On longer ramps, count 0.1 %, and 0.6 % with the **CIRCULAR** modes.
+
+## Large numbers
+
+A `float` only keeps 24 bits. Integers are exact up to 16 777 216, then a `float` can only hold one integer out of 2, and one out of 64 near one billion.
+
+Both ends of a ramp are always exact. But between two large numbers, the values of a `rampLong` may go back or go past the target on the way. For example, from 1000000030 to 1000000090, they are up to 60 away from the right value.
+
+To avoid this, use **RAMP_DELTA**: its accuracy depends on the distance, not on the position. If the distance itself is more than 16 million, use **RAMP_DOUBLE** on a 32-bit board.
+
+## Memory
+
+Your sketch only keeps the curves whose mode is written in `go()`. With a mode in a variable, it keeps them all:
+
+	myRamp.go(255, 1000, CUBIC_IN);         // keeps one curve
+	myRamp.go(255, 1000, myMode);           // keeps all the curves
+
+On Uno, a sketch with one `rampInt` takes 3318 bytes of flash in **LINEAR** mode, and 6778 bytes with a mode chosen while running.

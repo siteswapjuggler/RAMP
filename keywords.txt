@@ -16,6 +16,8 @@ rampLong	KEYWORD1
 rampUnsignedLong	KEYWORD1
 rampFloat	KEYWORD1
 rampDouble	KEYWORD1
+rampColor	KEYWORD1
+rgbColor	KEYWORD1
 
 #######################################
 # Methods and Functions (KEYWORD2)
@@ -23,6 +25,7 @@ rampDouble	KEYWORD1
 
 getCompletion	KEYWORD2
 getDuration	KEYWORD2
+getPosition	KEYWORD2
 getValue	KEYWORD2
 getOrigin	KEYWORD2
 getTarget	KEYWORD2

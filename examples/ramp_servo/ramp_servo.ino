@@ -9,26 +9,36 @@
 
   These pins are for Uno and Mega. Change them on another board.
 
-  Libraries to install:
+  Library to install:
     Uno R4   Servo, version 1.2.0 or later
     ESP32    ESP32Servo
+    Teensy   nothing, PWMServo comes with the boards
 */
 
 #include <Arduino.h>            // needed for PlatformIO
 #include <Ramp.h>
 
-#ifdef ESP32
+// the library to move a servo depends on the board
+#if defined(ESP32)
 #include <ESP32Servo.h>
-#define JOYSTICK_MAX  4095      // highest value of analogRead()
+#elif defined(TEENSYDUINO)
+#include <PWMServo.h>
+typedef PWMServo Servo;
 #else
 #include <Servo.h>
+#endif
+
+// highest value of analogRead()
+#ifdef ESP32
+#define JOYSTICK_MAX  4095
+#else
 #define JOYSTICK_MAX  1023
 #endif
 
 #define SPEED         60        // speed of the servo, in degrees per second
 
-const int servoPin = 9;
-const int joystickPin = A0;
+const int servoPin = 9;         // signal wire of the servo
+const int joystickPin = A0;     // output of the joystick
 
 Servo myServo;                  // the servo
 rampInt myAngle;                // the ramp for its angle

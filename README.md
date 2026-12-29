@@ -295,3 +295,5 @@ A sketch only stores the curves it uses. If the mode is in a variable, it stores
 
 	myRamp.go(255, 1000, CUBIC_IN);         // stores one curve
 	myRamp.go(255, 1000, myMode);           // stores all the curves
+
+A smooth takes more room than a ramp. On a Digispark, a small sketch with a ramp takes half of the flash, and with a smooth almost all of it.

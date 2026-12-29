@@ -13,8 +13,8 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 ### Changed
 
 - `ramp_serial` replaces `simple_test`, `grain_test` and `loopforward_test`: change the settings at the top of the file. `ramp_color` replaces `simple_color`. `simple_servo` is gone, see `ramp_servo`.
-- All the examples use the serial port at 9600, the speed of the Serial Monitor when you open it.
-- `ramp_servo` also works on ESP32, with the ESP32Servo library.
+- The examples that use the serial port are at 9600, the speed of the Serial Monitor when you open it.
+- `ramp_servo` chooses the library to move the servo: ESP32Servo on ESP32, PWMServo on Teensy, and Servo on the other boards.
 
 ## 0.8.0 - 2026-12-29
 

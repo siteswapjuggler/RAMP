@@ -18,8 +18,8 @@
 //   2   in go(), to turn on quickly and turn off slowly
 #define VARIANT   1
 
-const int buttonPin = 2;
-const int ledPin = 9;           // this pin must work with analogWrite()
+const int buttonPin = 2;        // the button
+const int ledPin = 9;           // the LED, this pin must work with analogWrite()
 
 smooth light;                   // the brightness, from 0 to 255, it starts at 0
 
@@ -45,9 +45,9 @@ void loop() {
   }
 #else
   if (isPressed) {
-    light.go(255, 500, 1000);   // target, speed, acceleration
+    light.go(255, 500, 2000);   // target, speed, acceleration
   } else {
-    light.go(0, 80, 100);
+    light.go(0, 80, 2000);
   }
 #endif
 

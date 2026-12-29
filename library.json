@@ -1,6 +1,6 @@
 {
   "name": "Ramp",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Move a value to another one over time, with a choice of curves. Works with integers, decimal numbers and RGB colors. Useful to animate LEDs, servos and more, without blocking your sketch.",
   "keywords": "ramp, interpolation, easing, animation, fade, led, rgb, servo",
   "homepage": "https://github.com/siteswapjuggler/RAMP",

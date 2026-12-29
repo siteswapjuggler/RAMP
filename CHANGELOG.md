@@ -2,29 +2,26 @@
 
 Changes that matter when you write a sketch with Ramp. Dates are those of the git tags. Versions 0.1 and 0.2 have no tag and no known date.
 
-## 0.7.0 - Unreleased
+## 0.8.0 - 2026-12-29
 
 ### Added
 
-- `rampColor`, a ramp for RGB colors.
-- `rgbColor`, the type of a color, written `0xRRGGBB`. `color * 0.5` gives a darker color.
 - `RAMP_CALC`, to choose how ramps are calculated. See [Calculation mode](README.md#calculation-mode).
-- New examples: `simple_servo` moves a servo back and forth, `simple_color` fades between two colors on the serial port.
+- `color * 0.5` gives a darker `rgbColor`.
+- New example `simple_color`: fades between two colors on the serial port.
 - `library.json` for PlatformIO, and `AGENTS.md` for AI assistants.
 
 ### Changed
 
-- `isPaused()` used to return the opposite of the real state. If your sketch uses `!isPaused()`, remove the `!`.
 - Loops no longer drift, so yours may run a little faster than before.
 - `go(value, duration, NONE)` goes straight to the value, with a duration of 0. Before, the value never changed.
 - A value may differ by 1 at rare points of a curve.
-- `Ramp.h` adds names such as `rgbColor`, `rampColor` and `ramp_interp`. If your sketch already uses one and no longer compiles, rename yours.
-- Sketches are smaller: `simple_test` takes 4256 bytes of flash on Uno, instead of 7860.
-- A `ramp` takes 5 more bytes of RAM on Uno, 8 more on RP2040, Teensy 4.0 and Uno R4, and 4 less on ESP8266 and ESP32.
+- `Ramp.h` adds names such as `calc_mode` and `ramp_curve`. If your sketch already uses one and no longer compiles, rename yours.
+- Sketches are smaller: `simple_test` takes 4256 bytes of flash on Uno, instead of 7860 with 0.6.3.
+- Compared with 0.6.3, a `ramp` takes 5 more bytes of RAM on Uno, 8 more on RP2040, Teensy 4.0 and Uno R4, and 4 less on ESP8266 and ESP32.
 
 ### Fixed
 
-- `getCompletion()` returns 100 when the duration is 0, instead of dividing by zero.
 - `getCompletion()` is right on ramps longer than 429 seconds.
 - A ramp no longer jumps ahead after `resume()` or `setAutomation(true)`.
 - A loop paused at the end of a round stays there.
@@ -32,6 +29,16 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 - With the `BACK` and `ELASTIC` modes, integers stay within the limits of their type.
 - Ramps between two distant values no longer overflow, such as -20000 to 20000 with `rampInt` on Uno.
 - `setGrain()` accepts more than 65535 ms on AVR boards such as Uno.
+
+## 0.7.0 - 2026-02-22
+
+- Added `rampColor`, a ramp for RGB colors, and `rgbColor`, the type of a color, written `0xRRGGBB`. If your sketch already has a type named `rgbColor`, rename yours.
+
+## 0.6.4 - 2026-02-21
+
+- `isPaused()` used to return the opposite of the real state. If your sketch uses `!isPaused()`, remove the `!`.
+- `getCompletion()` returns 100 when the duration is 0, instead of dividing by zero.
+- New example `simple_servo`: moves a servo back and forth.
 
 ## 0.6.3 - 2024-12-26
 

@@ -26,7 +26,16 @@ You can give more details to `go()`. All times are in milliseconds.
 	myRamp.go(255, 2000, CUBIC_IN);                 // the same, with a slow start
 	myRamp.go(255, 2000, CUBIC_IN, LOOPFORWARD);    // the same, again and again
 
-You will find other sketches in the Arduino IDE, in the menu File > Examples > Ramp.
+`go()` is not only for `setup()`. Call it each time something happens, even if the ramp is still moving. `update()` stays in `loop()`:
+
+	void loop() {
+	  if (Serial.read() == 'x') {
+	    myRamp.go(0, 500);                  // the key x turns off the LED in half a second
+	  }
+	  analogWrite(9, myRamp.update());      // at every loop
+	}
+
+You will find other sketches in the Arduino IDE, in the menu File > Examples > Ramp. Start with `ramp_serial`: you control a ramp with your keyboard.
 
 ## New objects
 

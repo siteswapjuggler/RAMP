@@ -19,6 +19,7 @@ void loop() {
 ```
 
 - `go(value, duration, curve, loop)`: only the value is required. Durations are in milliseconds.
+- Call `go()` when something happens (a key, a button, a sensor), not only in `setup()`.
 - Call `update()` at every `loop()`, and avoid long `delay()` calls: the value only moves in `update()`.
 - Do not call `go()` at every `loop()`: it starts a new ramp each time, from the current value.
 - `ramp` and `rampByte` only hold 0 to 255. Use `rampInt`, `rampLong` or `rampFloat` for other numbers, `rampColor` for colors.

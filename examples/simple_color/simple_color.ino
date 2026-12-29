@@ -13,7 +13,7 @@ void loop() {
   rgbColor color = myColor.update();          // store updated color
 
   Serial.print(color.r);                      // print red, green and blue, from 0 to 255
-  Serial.print("\t");                         // to light a RGB led, use analogWrite() on each of them instead
+  Serial.print("\t");                         // to light an RGB LED, use analogWrite() on each of them instead
   Serial.print(color.g);
   Serial.print("\t");
   Serial.println(color.b);

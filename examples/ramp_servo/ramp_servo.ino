@@ -22,7 +22,7 @@ void updateJoystick(bool init = false) {
   int  val = map(analogRead(JOYSTICK_PIN), 0, 1023, 0, 180);              // read and map joystick value
   uint32_t duration = 1000.* (float)abs(myAngle.getValue()-val)/SPEED;    // calculate ramp duration in ms according to speed
   
-  if (init) {                                                             // start with going to the initial position
+  if (init) {                                                             // start by going to the initial position
     myAngle.go(val);
     updateServo();
     delay(duration);

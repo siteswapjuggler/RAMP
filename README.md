@@ -52,8 +52,8 @@ Choose the ramp that matches the type of your variable:
 * **resume()** go on after a pause
 
 * **getValue()** get the current value, without an update
-* **getOrigin()** get the value at the start of the ramp
-* **getTarget()** get the value to reach
+* **getOrigin()** get the value before `go()`
+* **getTarget()** get the value given to `go()`
 * **getDuration()** get the duration of the ramp
 * **getPosition()** get the position in the ramp, from 0 to its duration
 * **getCompletion()** get the position in the ramp, from 0 to 100 %

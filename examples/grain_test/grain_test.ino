@@ -7,7 +7,7 @@ rampInt myRamp;                               // new int ramp object
 void setup() {
   Serial.begin(115200);                       // begin Serial communication
   myRamp.setGrain(1);                         // set grain to 1 ms
-  myRamp.go(5000);                            // set value to directly to 5000
+  myRamp.go(5000);                            // set value directly to 5000
   myRamp.go(0, 15, LINEAR, LOOPFORWARD);      // go to 0 in 15 ms
 }
 

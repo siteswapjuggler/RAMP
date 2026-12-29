@@ -1,31 +1,32 @@
-#include <Arduino.h>
+#include <Arduino.h>                    // needed for PlatformIO
 #include <Servo.h>
 #include <Ramp.h>
 
-#define SERVO_PIN      9
-#define MIN_ANGLE     30
-#define MAX_ANGLE     90
-#define PAUSE       1000
-#define DURATION    5000
+#define SERVO_PIN      9                // Servo motor PWM control pin
+#define MIN_ANGLE     30                // degrees
+#define MAX_ANGLE     90                // degrees
+#define PAUSE       1000                // time spent at each end, in ms
+#define DURATION    5000                // time to go from one end to the other, in ms
 
-Servo myservo;
-rampInt  myAngle;
+Servo myservo;                          // create servo object to control a servo
+rampInt  myAngle;                       // create an int ramp object to interpolate servo position
 
-int  previousAngle = 0;
+int  previousAngle = -1;                // no angle sent to the servo yet
 
 void setup() {
-  myservo.attach(SERVO_PIN);
-  myAngle.go(MIN_ANGLE);
+  myservo.attach(SERVO_PIN);            // attach the servo to its pin
+  myAngle.go(MIN_ANGLE);                // set the first angle directly
 }
 
 
 void loop() {
-  int newAngle = myAngle.update();
-  if (newAngle != previousAngle) {
-    myservo.write(myAngle.update());
+  int newAngle = myAngle.update();      // update ramp value
+  if (newAngle != previousAngle) {      // transmit it to the servo only when it changes
+    myservo.write(newAngle);
+    previousAngle = newAngle;
   }
 
-  if (myAngle.isFinished()) {
+  if (myAngle.isFinished()) {           // wait at each end, then go to the other one
     delay(PAUSE);
     if (myAngle.getTarget() == MAX_ANGLE) {
       myAngle.go(MIN_ANGLE, DURATION);

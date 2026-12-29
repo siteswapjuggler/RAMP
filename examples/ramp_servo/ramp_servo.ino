@@ -8,13 +8,13 @@
 Servo myservo;                          // create servo object to control a servo
 
 #include <Ramp.h>
-rampInt  myAngle;                       // create a byte ramp object to interpolate servo position
+rampInt  myAngle;                       // create an int ramp object to interpolate servo position
 
 byte  previousAngle = 0;
 
 void updateServo() {
-  int val = myAngle.update();           // update ramp value
-  Serial.println(myAngle.getValue());   // prompt angle value
+  myAngle.update();                     // update ramp value
+  Serial.println(myAngle.getValue());   // print angle value
   myservo.write(myAngle.getValue());    // transmit it to the servo
 }
 

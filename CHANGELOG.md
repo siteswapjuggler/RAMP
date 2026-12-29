@@ -6,7 +6,9 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 
 - Added `RampSmooth.h`, to move a value with a speed and an acceleration. The target can change at any time. See [Smooth](README.md#smooth).
 - With `RampSmooth.h`, `setScale()` lets you write in centimeters and read in steps, for example. `SMOOTH_CALC` chooses how it calculates.
-- New examples to play with, from the keyboard or a button: `simple_smooth`, `smooth_button`, `smooth_scale`, and `ramp_serial` for ramps.
+- New examples to play with, from the keyboard or a button: `ramp_serial`, `ramp_color`, `smooth_serial`, `smooth_button` and `smooth_scale`.
+- `ramp_serial` replaces `simple_test`, `grain_test` and `loopforward_test`: change the settings at the top of the file. `ramp_color` replaces `simple_color`. `simple_servo` is gone, see `ramp_servo`.
+- All the examples use the serial port at 9600, the speed of the Serial Monitor when you open it.
 
 ## 0.8.0 - 2026-12-29
 

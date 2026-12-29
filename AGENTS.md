@@ -39,7 +39,7 @@ Use `RampSmooth.h` instead of `Ramp.h`: the value has a speed and an acceleratio
 smoothInt x;                              // a sprite, an LED, a servo...
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(9600);
 }
 
 void loop() {
@@ -67,11 +67,12 @@ void loop() {
 - Each curve is written twice, in the two `calc_curve()` functions: once for `float` and `double`, once in fixed point. Change both.
 - An `int` has 16 bits on Uno and 32 on ESP32. Cast before a product: `(uint32_t)a * b`.
 - Keep the same version in `library.properties` and `library.json`, and add a line to `CHANGELOG.md`.
+- Examples follow the [Arduino style guide](https://docs.arduino.cc/learn/contributions/arduino-writing-style-guide): named `ramp_*` or `smooth_*`, a title block with the circuit, `Serial.begin(9600)`, braces after every `if`, settings to try at the top. Add a setting to an example rather than a new example.
 - Follow the style of the file: `camelCase`, 4 spaces, short comments in simple English.
 
 Compile for an 8-bit and a 32-bit board, then try it on a real one:
 
 ```bash
-arduino-cli compile -b arduino:avr:uno --library . examples/simple_test
-arduino-cli compile -b esp32:esp32:esp32 --library . examples/simple_test
+arduino-cli compile -b arduino:avr:uno --library . examples/ramp_serial
+arduino-cli compile -b esp32:esp32:esp32 --library . examples/ramp_serial
 ```

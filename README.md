@@ -31,7 +31,7 @@ You can give more details to `go()`. All times are in milliseconds.
 `go()` is not only for `setup()`. Call it each time something happens, even if the ramp is still moving. `update()` stays in `loop()`:
 
 	void setup() {
-	  Serial.begin(115200);
+	  Serial.begin(9600);
 	  myRamp.go(255, 2000);
 	}
 
@@ -42,7 +42,7 @@ You can give more details to `go()`. All times are in milliseconds.
 	  analogWrite(9, myRamp.update());      // at every loop
 	}
 
-You will find other sketches in the Arduino IDE, in the menu File > Examples > Ramp. Start with `ramp_serial`: you control a ramp with your keyboard.
+You will find other sketches in the Arduino IDE, in the menu File > Examples > Ramp. Start with `ramp_serial`: you control a ramp with your keyboard, and the settings at the top of the file let you try the curves, the loops and the grain.
 
 ## New objects
 
@@ -212,7 +212,7 @@ The speed is in units per second. The unit is the one of your value: pixels, deg
 * The names are the same as for ramps: **smooth** for a `byte`, **smoothInt**, **smoothLong**, **smoothFloat**... There is no smooth for colors.
 * Do not use a smooth inside an interrupt (a function given to `attachInterrupt()`). Read your button or your sensor in `loop()`.
 
-To try it, open the example `simple_smooth` and change the target with your keyboard, or `smooth_button` with a button and an LED.
+To try it, open the example `smooth_serial` and change the target with your keyboard, or `smooth_button` with a button and an LED.
 
 ### Smooth methods
 

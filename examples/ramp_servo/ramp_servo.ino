@@ -1,49 +1,51 @@
-#include <Arduino.h>                    // needed for PlatformIO
+/*
+  ramp_servo
 
-#define SERVO_PIN      9                // Servo motor PWM control pin
-#define JOYSTICK_PIN  A0                // Joystick analog input
-#define SPEED         60                // degree/s
+  A servo follows a joystick, at the same speed for small and large moves.
 
+  The circuit:
+    signal wire of the servo on pin 9
+    output of the joystick, or of a potentiometer, on pin A0
+
+  On an ESP32, install the ESP32Servo library, and include ESP32Servo.h instead of Servo.h.
+*/
+
+#include <Arduino.h>            // needed for PlatformIO
 #include <Servo.h>
-Servo myservo;                          // create servo object to control a servo
-
 #include <Ramp.h>
-rampInt  myAngle;                       // create an int ramp object to interpolate servo position
 
-byte  previousAngle = 0;
+#define SPEED     60            // speed of the servo, in degrees per second
 
-void updateServo() {
-  myAngle.update();                     // update ramp value
-  Serial.println(myAngle.getValue());   // print angle value
-  myservo.write(myAngle.getValue());    // transmit it to the servo
-}
+const int servoPin = 9;
+const int joystickPin = A0;
 
-void updateJoystick(bool init = false) {
-  int  val = map(analogRead(JOYSTICK_PIN), 0, 1023, 0, 180);              // read and map joystick value
-  uint32_t duration = 1000.* (float)abs(myAngle.getValue()-val)/SPEED;    // calculate ramp duration in ms according to speed
-  
-  if (init) {                                                             // start by going to the initial position
-    myAngle.go(val);
-    updateServo();
-    delay(duration);
-    return;
-  } 
-  
-  if (abs(val-previousAngle) >=2) {
-    myAngle.go(val, duration);                                            // set next ramp interpolation in ms
-    previousAngle = val;                                                  // save previous val
-  }
-}
+Servo myServo;                  // the servo
+rampInt myAngle;                // the ramp for its angle
+int lastTarget;                 // the last angle asked by the joystick
 
 void setup() {
-  Serial.begin(115200);
-  myservo.attach(SERVO_PIN);      // attaches the servo on pin 9 to the servo object
-  updateJoystick(true);           // time to get to the first position
+  // the first angle is set directly
+  lastTarget = readJoystick();
+  myAngle.go(lastTarget);
+  myServo.attach(servoPin);
+  myServo.write(lastTarget);
 }
 
-
 void loop() {
-  updateJoystick();               // update joystick value
-  updateServo();                  // update servo according to joystick value
-  delay(10);                      // lazy way to limit update to 100 Hz
+  // start a new ramp only when the joystick moves: its value always trembles a little
+  int target = readJoystick();
+  if (abs(target - lastTarget) >= 2) {
+    // a ramp takes a duration, so calculate it from the distance and the speed
+    long distance = abs(target - myAngle.getValue());
+    myAngle.go(target, distance * 1000 / SPEED);
+    lastTarget = target;
+  }
+
+  // at every loop, update the ramp, then move the servo
+  myServo.write(myAngle.update());
+}
+
+// angle asked by the joystick, from 0 to 180
+int readJoystick() {
+  return map(analogRead(joystickPin), 0, 1023, 0, 180);
 }

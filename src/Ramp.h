@@ -94,7 +94,8 @@ uint32_t ramp_interp(uint32_t, uint32_t, float);
 template <class T = unsigned char>
 class _ramp {
 private:
-    unsigned long pos, dur, t;                 		// ramp position, duration and previous time
+    unsigned long pos, dur, t;                 		// ramp position, duration and time of the last update,
+                                                    // or time already elapsed while paused or in manual mode
 	unsigned long grain;							// grain
     T val, A, B;                            		// actual, origin and destination values
     bool automated;                                 // automatic update or not

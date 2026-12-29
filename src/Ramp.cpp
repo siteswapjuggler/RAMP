@@ -50,7 +50,7 @@ T _ramp<T>::update() {
         doUpdate = delta >= grain;
     }
     
-    if (mode != NONE && doUpdate) {
+    if (mode != NONE && !paused && doUpdate) {
 
         t = newTime;
 
@@ -81,47 +81,45 @@ T _ramp<T>::update() {
             }
         }        
 
-        if (!paused) {
-            unsigned long excess = 0;       // time elapsed after the end of the ramp
-            
-            // update ramp position within limits
-            switch (speed) {
-                case FORWARD:
-                    if (delta < dur - pos) {
-                        pos += delta;
-                    }
-                    else {
-                        excess = delta - (dur - pos);
-                        pos = dur;
-                    }
-                    break;
-                case BACKWARD:
-                    if (delta < pos) {
-                        pos -= delta;
-                    }
-                    else {
-                        excess = delta - pos;
-                        pos = 0;
-                    }
-                    break;
-            }
+        unsigned long excess = 0;       // time elapsed after the end of the ramp
         
-            // loops: leave the excess to the next update, unless it lasts a whole round
-            if (automated and loop != ONCEFORWARD and loop != ONCEBACKWARD and excess < dur) {
-                t -= excess;
-            }
+        // update ramp position within limits
+        switch (speed) {
+            case FORWARD:
+                if (delta < dur - pos) {
+                    pos += delta;
+                }
+                else {
+                    excess = delta - (dur - pos);
+                    pos = dur;
+                }
+                break;
+            case BACKWARD:
+                if (delta < pos) {
+                    pos -= delta;
+                }
+                else {
+                    excess = delta - pos;
+                    pos = 0;
+                }
+                break;
+        }
 
-            // update value according to the new position, both ends are exact
-            if (pos == dur or A == B) {
-                val = B;
-            }
-            else if (pos == 0) {
-                val = A;
-            }
-            else {
-                float u = ramp_calc((float)pos/(float)dur,mode);
-                val = ramp_interp(A, B, u);
-            }
+        // loops: leave the excess to the next update, unless it lasts a whole round
+        if (automated and loop != ONCEFORWARD and loop != ONCEBACKWARD and excess < dur) {
+            t -= excess;
+        }
+
+        // update value according to the new position, both ends are exact
+        if (pos == dur or A == B) {
+            val = B;
+        }
+        else if (pos == 0) {
+            val = A;
+        }
+        else {
+            float u = ramp_calc((float)pos/(float)dur,mode);
+            val = ramp_interp(A, B, u);
         }
     }
     
@@ -215,7 +213,7 @@ T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
     B      = _val;
     mode   = _mode;
     dur    = (_mode == NONE) ? 0 : _dur;    // NONE goes straight to the target
-    t      = millis();
+    t      = automated ? millis() : 0;
     
     if (dur == 0) val  = B;
     
@@ -234,12 +232,13 @@ T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
 
 template <class T>
 void _ramp<T>::pause() {
+    if (automated && !paused) t = millis() - t;     // stop the clock
     paused = true;
 }
 
 template <class T>
 void _ramp<T>::resume() {
-    if (paused) t = millis();       // time spent in pause does not count
+    if (automated && paused) t = millis() - t;      // restart the clock
     paused = false;
 }
 
@@ -277,7 +276,7 @@ void _ramp<T>::setGrain(unsigned long _grain) {
 
 template <class T>
 void _ramp<T>::setAutomation(bool _automated) {
-    if (_automated && !automated) t = millis();     // time spent in manual mode does not count
+    if (_automated != automated && !paused) t = millis() - t;       // stop or restart the clock
     automated = _automated;
 }
 

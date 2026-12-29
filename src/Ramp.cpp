@@ -40,7 +40,7 @@ void _ramp<T>::init(T _val) {
 template <class T>
 T _ramp<T>::update() {
     bool doUpdate = true;
-    unsigned long newTime = 0;
+    unsigned long newTime = t;      // manual mode leaves t unchanged
     unsigned long delta = grain;
     
     if (automated) {
@@ -200,6 +200,7 @@ void _ramp<T>::pause() {
 
 template <class T>
 void _ramp<T>::resume() {
+    if (paused) t = millis();       // time spent in pause does not count
     paused = false;
 }
 
@@ -237,6 +238,7 @@ void _ramp<T>::setGrain(unsigned long _grain) {
 
 template <class T>
 void _ramp<T>::setAutomation(bool _automated) {
+    if (_automated && !automated) t = millis();     // time spent in manual mode does not count
     automated = _automated;
 }
 

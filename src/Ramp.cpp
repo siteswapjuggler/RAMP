@@ -175,10 +175,10 @@ T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
     A      = val;
     B      = _val;
     mode   = _mode;
-    dur    = _dur;
+    dur    = (_mode == NONE) ? 0 : _dur;    // NONE goes straight to the target
     t      = millis();
     
-    if (_dur == 0) val  = B;
+    if (dur == 0) val  = B;
     
     if (_loop < ONCEBACKWARD) {
         pos   = 0;

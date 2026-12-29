@@ -15,7 +15,7 @@
  MODES ENUM
  -----------------------------*/
 
-enum ramp_mode {
+enum ramp_mode : uint8_t {
     NONE                = 0x00,
     LINEAR              = 0x01,
     QUADRATIC_IN        = 0x02,
@@ -50,12 +50,12 @@ enum ramp_mode {
     BOUNCE_INOUT        = 0x1F
 };
 
-enum speed_mode {
+enum speed_mode : uint8_t {
     FORWARD             = 0x00,
     BACKWARD            = 0x01
 };
 
-enum loop_mode {
+enum loop_mode : uint8_t {
     ONCEFORWARD         = 0x00,
     LOOPFORWARD         = 0x01,
     FORTHANDBACK        = 0x02,

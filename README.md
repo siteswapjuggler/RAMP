@@ -114,7 +114,7 @@ Sizes are those of a sketch with one `rampInt` in **LINEAR** mode.
 
 * Write the `#define` line before each `#include <Ramp.h>`, with the same mode in all the files of your sketch. If two files share a ramp but not the mode, the values are wrong and there is no error message. A build option such as `-DRAMP_CALC=RAMP_NOFLOAT` sets the mode everywhere at once.
 * **RAMP_DOUBLE** changes nothing on AVR boards, where a `double` is a `float`.
-* **RAMP_NOFLOAT** is also the fastest on Uno: an `update()` takes about 56 µs instead of 99 in **LINEAR** mode, and 70 µs instead of 431 in **CUBIC_INOUT** mode (cycles counted in a simulator).
+* **RAMP_NOFLOAT** is also the fastest on 8-bit boards. Measured on a Mega 2560 with a `rampInt`, an `update()` takes 62 µs instead of 110 in **LINEAR** mode, and 77 µs instead of 457 in **CUBIC_INOUT** mode.
 * With **RAMP_NOFLOAT**, `rampFloat`, `rampDouble` and `getCompletion()` still work, but they bring back the `float` code and its size.
 * **RAMP_NOFLOAT** cuts the distance into 65536 steps. On ramps of one minute or less, an integer is less than 0.02 % of the distance away from the exact value, plus one unit at most. With the **CIRCULAR** modes, this can reach 0.12 % where the curve is vertical. On longer ramps, count 0.1 %, and 0.6 % with the **CIRCULAR** modes.
 

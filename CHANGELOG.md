@@ -9,7 +9,7 @@ Changes that matter when you write a sketch with Ramp. Dates are those of the gi
 - `rampColor`: a ramp for RGB colors. Red, green and blue are interpolated separately.
 - `rgbColor`: a color type, written as `0xRRGGBB`. Read or set its channels with `.r`, `.g` and `.b`, or the whole color with `.value`.
 - An `rgbColor` can be multiplied by a number to dim or brighten it: `color * 0.5` or `color *= 0.5`. Each channel stays between 0 and 255.
-- `RAMP_CALC`: chooses how ramps are calculated. `RAMP_FLOAT` is the default, `RAMP_DELTA` is accurate on large numbers, `RAMP_DOUBLE` too on 32-bit boards, and `RAMP_NOFLOAT` is the smallest and the fastest on Uno. See [Calculation mode](README.md#calculation-mode) in the README.
+- `RAMP_CALC`: chooses how ramps are calculated. `RAMP_FLOAT` is the default, `RAMP_DELTA` is accurate on large numbers, `RAMP_DOUBLE` too on 32-bit boards, and `RAMP_NOFLOAT` is the smallest and the fastest on 8-bit boards. See [Calculation mode](README.md#calculation-mode) in the README.
 - New example `simple_servo`: moves a servo back and forth between two angles.
 
 ### Changed

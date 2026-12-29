@@ -64,6 +64,18 @@ enum loop_mode : uint8_t {
     BACKANDFORTH        = 0x05
 };
 
+enum calc_mode : uint8_t {
+    RAMP_FLOAT          = 0x00,     // everything in float
+    RAMP_DELTA          = 0x01,     // integers only use float for the displacement, large values stay accurate
+    RAMP_DOUBLE         = 0x02,     // everything in double, for 32-bit boards
+    RAMP_NOFLOAT        = 0x03      // integers and colors only use fixed point, the smallest on 8-bit boards
+};
+
+// to choose another mode, define RAMP_CALC before including Ramp.h, in the same way in every file
+#ifndef RAMP_CALC
+#define RAMP_CALC RAMP_FLOAT
+#endif
+
 /*-----------------------------
  GENERIC FUNCTIONS
  -----------------------------*/
@@ -91,14 +103,20 @@ uint32_t ramp_interp(uint32_t, uint32_t, float);
  CURVES
  -----------------------------*/
 
-// the position is between 0 and 1, both excluded
-float ramp_any_curve(float, ramp_mode);                         // all the curves in a single function
-template <ramp_mode M> float ramp_curve(float, ramp_mode);      // only the curve of the mode M
-typedef float (*ramp_function)(float, ramp_mode);               // address of one of these functions
+// type of the numbers used by the curves in each calculation mode
+template <calc_mode CALC> struct calc_type { typedef float number; };
+template <> struct calc_type<RAMP_DOUBLE>  { typedef double number; };
+template <> struct calc_type<RAMP_NOFLOAT> { typedef int32_t number; };     // fixed point, 65536 is 1
+
+// N is this type of number, the position is between 0 and 1, both excluded
+template <typename N> N ramp_any_curve(N, ramp_mode);                   // all the curves in a single function
+template <ramp_mode M, typename N> N ramp_curve(N, ramp_mode);          // only the curve of the mode M
+template <typename N> using ramp_function = N (*)(N, ramp_mode);        // address of one of these functions
 
 // with a constant mode, the compiler only keeps the line of this mode,
 // so the sketch only stores the curves it uses
-inline __attribute__((always_inline)) ramp_function ramp_find(ramp_mode _mode) {
+template <typename N>
+inline __attribute__((always_inline)) ramp_function<N> ramp_find(ramp_mode _mode) {
     if (!__builtin_constant_p(_mode)) return ramp_any_curve;    // mode chosen while running
     switch (_mode) {
         case QUADRATIC_IN:        return ramp_curve<QUADRATIC_IN>;
@@ -139,14 +157,15 @@ inline __attribute__((always_inline)) ramp_function ramp_find(ramp_mode _mode) {
  CLASS TEMPLATE
  -----------------------------*/
 
-template <class T = unsigned char>
+template <class T = unsigned char, calc_mode CALC = RAMP_CALC>
 class _ramp {
 private:
+    typedef typename calc_type<CALC>::number number;
     unsigned long pos, dur, t;                 		// ramp position, duration and time of the last update,
                                                     // or time already elapsed while paused or in manual mode
 	unsigned long grain;							// grain
     unsigned long excess;                           // time elapsed after the end of a round
-    ramp_function curve;                            // function that calculates the ramp mode
+    ramp_function<number> curve;                    // function that calculates the ramp mode
     T val, A, B;                            		// actual, origin and destination values
     bool automated;                                 // automatic update or not
     bool paused;                            		// paused or not
@@ -154,7 +173,7 @@ private:
     enum ramp_mode mode;                    		// ramp mode
     enum speed_mode speed;                  		// speed mode
     void init(T);                                   // init ramp
-    T start(T, unsigned long, ramp_mode, loop_mode, ramp_function);     // start ramp, called by go()
+    T start(T, unsigned long, ramp_mode, loop_mode, ramp_function<number>);     // start ramp, called by go()
     
 public:
     _ramp();                                        // default constructor
@@ -189,24 +208,24 @@ public:
 
 // always inlined in the sketch, where the compiler can see that the mode is a constant
 
-template <class T>
-inline __attribute__((always_inline)) T _ramp<T>::go(T _val) {
+template <class T, calc_mode CALC>
+inline __attribute__((always_inline)) T _ramp<T,CALC>::go(T _val) {
     return go(_val,0,NONE);
 }
 
-template <class T>
-inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur) {
+template <class T, calc_mode CALC>
+inline __attribute__((always_inline)) T _ramp<T,CALC>::go(T _val, unsigned long _dur) {
     return go(_val,_dur,LINEAR);
 }
 
-template <class T>
-inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode) {
+template <class T, calc_mode CALC>
+inline __attribute__((always_inline)) T _ramp<T,CALC>::go(T _val, unsigned long _dur, ramp_mode _mode) {
     return go(_val,_dur,_mode,ONCEFORWARD);
 }
 
-template <class T>
-inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
-    return start(_val,_dur,_mode,_loop,ramp_find(_mode));
+template <class T, calc_mode CALC>
+inline __attribute__((always_inline)) T _ramp<T,CALC>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
+    return start(_val,_dur,_mode,_loop,ramp_find<number>(_mode));
 }
 
 /*-----------------------------

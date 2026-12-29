@@ -82,6 +82,7 @@ T _ramp<T>::update() {
         }        
 
         if (!paused) {
+            unsigned long excess = 0;       // time elapsed after the end of the ramp
             
             // update ramp position within limits
             switch (speed) {
@@ -89,16 +90,27 @@ T _ramp<T>::update() {
                     if (delta < dur - pos) {
                         pos += delta;
                     }
-                    else pos = dur;
+                    else {
+                        excess = delta - (dur - pos);
+                        pos = dur;
+                    }
                     break;
                 case BACKWARD:
                     if (delta < pos) {
                         pos -= delta;
                     }
-                    else pos = 0;
+                    else {
+                        excess = delta - pos;
+                        pos = 0;
+                    }
                     break;
             }
         
+            // loops: leave the excess to the next update, unless it lasts a whole round
+            if (automated and loop != ONCEFORWARD and loop != ONCEBACKWARD and excess < dur) {
+                t -= excess;
+            }
+
             // update value according to the new position, both ends are exact
             if (pos == dur or A == B) {
                 val = B;

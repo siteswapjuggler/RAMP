@@ -2,6 +2,7 @@
 // initial release by Sylvain GARNAVAULT - 2016/08/07
 
 #include "Ramp.h"
+#include <limits.h>
 
 /*-----------------------------
  CLASS CONSTRUCTORS
@@ -119,31 +120,54 @@ T _ramp<T>::update() {
  TYPE ABSTRACTION
  -----------------------------*/
 
-template<typename T>
-T ramp_interp(T A, T B, float u) {
-  if (B >= A) return (A + (B - A) * u);
-  else return (A - (A - B) * u);
+template<> float ramp_interp(float A, float B, float u) {
+  return A + (B - A)*u;
 }
 
+template<> double ramp_interp(double A, double B, float u) {
+  return A + (B - A)*u;
+}
+
+// interpolate as float, then stay within the limits of an integer type
+template<typename T>
+static T interp_within(T A, T B, float u, T low, T high) {
+  float y = ramp_interp((float)A, (float)B, u);
+  if (y <= (float)low) return low;
+  if (y >= (float)high) return high;    // (float)high can be rounded above high
+  return (T)y;
+}
+
+template<> char ramp_interp(char A, char B, float u) {
+  return interp_within<char>(A, B, u, CHAR_MIN, CHAR_MAX);
+}
+
+template<> int ramp_interp(int A, int B, float u) {
+  return interp_within<int>(A, B, u, INT_MIN, INT_MAX);
+}
+
+template<> unsigned int ramp_interp(unsigned int A, unsigned int B, float u) {
+  return interp_within<unsigned int>(A, B, u, 0, UINT_MAX);
+}
+
+template<> long ramp_interp(long A, long B, float u) {
+  return interp_within<long>(A, B, u, LONG_MIN, LONG_MAX);
+}
+
+template<> unsigned long ramp_interp(unsigned long A, unsigned long B, float u) {
+  return interp_within<unsigned long>(A, B, u, 0, ULONG_MAX);
+}
+
+// plain overloads, so that ramp_interp(0, myByte, u) is accepted too
 uint8_t ramp_interp(uint8_t A, uint8_t B, float u) {
-  float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
-  if (y < 0) y = 0;
-  if (y > UINT8_MAX) y = UINT8_MAX;
-  return (uint8_t)y;
+  return interp_within<uint8_t>(A, B, u, 0, UINT8_MAX);
 }
 
 uint16_t ramp_interp(uint16_t A, uint16_t B, float u) {
-  float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
-  if (y < 0) y = 0;
-  if (y > UINT16_MAX) y = UINT16_MAX;
-  return (uint16_t)y;
+  return interp_within<uint16_t>(A, B, u, 0, UINT16_MAX);
 }
 
 uint32_t ramp_interp(uint32_t A, uint32_t B, float u) {
-  float y = (B >= A) ? (A + (B - A)*u) : (A - (A - B)*u);
-  if (y < 0) y = 0;
-  if (y > UINT32_MAX) y = UINT32_MAX;
-  return (uint32_t)y;
+  return interp_within<uint32_t>(A, B, u, 0, UINT32_MAX);
 }
 
 rgbColor ramp_interp(rgbColor A, rgbColor B, float u) {
@@ -294,12 +318,6 @@ template class _ramp<unsigned long>;
 template class _ramp<float>;
 template class _ramp<double>;
 template class _ramp<rgbColor>;
-
-template char   ramp_interp(char, char, float);
-template int    ramp_interp(int, int, float);
-template long   ramp_interp(long, long, float);
-template float  ramp_interp(float, float, float);
-template double ramp_interp(double, double, float);
 
 /*-----------------------------
  GENERIC FUNCTIONS

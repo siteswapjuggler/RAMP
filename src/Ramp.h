@@ -75,6 +75,13 @@ float ramp_calc(float, ramp_mode);
 
 template<typename T>
 T ramp_interp(T, T, float);
+template<> char ramp_interp(char, char, float);
+template<> int ramp_interp(int, int, float);
+template<> unsigned int ramp_interp(unsigned int, unsigned int, float);
+template<> long ramp_interp(long, long, float);
+template<> unsigned long ramp_interp(unsigned long, unsigned long, float);
+template<> float ramp_interp(float, float, float);
+template<> double ramp_interp(double, double, float);
 rgbColor ramp_interp(rgbColor, rgbColor, float);
 uint8_t ramp_interp(uint8_t, uint8_t, float);
 uint16_t ramp_interp(uint16_t, uint16_t, float);

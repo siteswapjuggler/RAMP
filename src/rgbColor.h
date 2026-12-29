@@ -41,6 +41,18 @@ inline rgbColor operator*(float k, rgbColor c) {
   return c * k;
 }
 
+// other types of numbers, the smaller ones such as uint8_t use the int version
+inline rgbColor operator*(rgbColor c, int k) { return c * (float)k; }
+inline rgbColor operator*(rgbColor c, unsigned int k) { return c * (float)k; }
+inline rgbColor operator*(rgbColor c, long k) { return c * (float)k; }
+inline rgbColor operator*(rgbColor c, unsigned long k) { return c * (float)k; }
+inline rgbColor operator*(rgbColor c, double k) { return c * (float)k; }
+inline rgbColor operator*(int k, rgbColor c) { return c * (float)k; }
+inline rgbColor operator*(unsigned int k, rgbColor c) { return c * (float)k; }
+inline rgbColor operator*(long k, rgbColor c) { return c * (float)k; }
+inline rgbColor operator*(unsigned long k, rgbColor c) { return c * (float)k; }
+inline rgbColor operator*(double k, rgbColor c) { return c * (float)k; }
+
 inline rgbColor& operator*=(rgbColor& c, float k) {
   c = c * k;
   return c;

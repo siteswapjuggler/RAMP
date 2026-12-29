@@ -3,7 +3,7 @@ Arduino Interpolation Library
 
 A ramp takes a number from one value to another, little by little. Use it to fade an LED or to move a servo smoothly.
 
-If the target can change on the way, look at [Smooth](#smooth).
+To keep a gentle move when the target changes on the way, look at [Smooth](#smooth).
 
 ## Examples
 
@@ -29,6 +29,11 @@ You can give more details to `go()`. All times are in milliseconds.
 	myRamp.go(255, 2000, CUBIC_IN, LOOPFORWARD);    // the same, again and again
 
 `go()` is not only for `setup()`. Call it each time something happens, even if the ramp is still moving. `update()` stays in `loop()`:
+
+	void setup() {
+	  Serial.begin(115200);
+	  myRamp.go(255, 2000);
+	}
 
 	void loop() {
 	  if (Serial.read() == 'x') {
@@ -185,7 +190,7 @@ A ramp has a duration. A smooth has a speed and an acceleration: it starts and s
 
 With this sketch, an LED on pin 9 gently follows a knob on pin A0 of an Uno:
 
-	#include <Smooth.h>
+	#include <RampSmooth.h>
 
 	smooth light;                           // create a smooth, it starts at 0
 
@@ -197,7 +202,7 @@ With this sketch, an LED on pin 9 gently follows a knob on pin A0 of an Uno:
 	  analogWrite(9, light.update());
 	}
 
-The speed is in units per second. The unit is the one of your value: pixels, degrees, levels of brightness... The acceleration is the speed gained every second. To move a sprite, use one smooth for x and one for y:
+The speed is in units per second. The unit is the one of your value: pixels, degrees, levels of brightness... The acceleration is the speed gained every second. To move a sprite, use one `smoothInt` for x and one for y:
 
 	x.go(120, 60, 30);                      // go to pixel 120, at 60 pixels per second, gaining 30 every second
 	x.go(120, 60);                          // the same, with the last acceleration
@@ -205,7 +210,7 @@ The speed is in units per second. The unit is the one of your value: pixels, deg
 
 * Without an acceleration, the speed is constant. Without a speed, `go()` goes straight to the value.
 * The names are the same as for ramps: **smooth** for a `byte`, **smoothInt**, **smoothLong**, **smoothFloat**... There is no smooth for colors.
-* Do not use a smooth inside an interrupt, the functions given to `attachInterrupt()`. Read your button or your sensor in `loop()`.
+* Do not use a smooth inside an interrupt (a function given to `attachInterrupt()`). Read your button or your sensor in `loop()`.
 
 To try it, open the example `simple_smooth` and change the target with your keyboard, or `smooth_button` with a button and an LED.
 
@@ -213,7 +218,7 @@ To try it, open the example `simple_smooth` and change the target with your keyb
 
 * **go()** go to a new value, you can call it at any time
 * **update()** calculate the current value and return it
-* **stop()** slow down, then stop
+* **stop()** slow down, then stop, until the next `go()`
 
 * **getValue()** get the current value, without an update
 * **getTarget()** get the target, or the place of the stop after `stop()`
@@ -224,7 +229,7 @@ To try it, open the example `simple_smooth` and change the target with your keyb
 * **isRunning()** `true` while the value is moving
 * **isFinished()** `true` at the end of the move
 
-* **setTargetSpeed()** change the speed, even on the way
+* **setTargetSpeed()** change the speed, even on the way, 0 is the same as `stop()`
 * **setAcceleration()** change the acceleration, even on the way
 * **setScale()** write in your own unit, see below
 * **setOvershoot()** choose what to do when the target is too close, see below
@@ -245,13 +250,12 @@ To write in another unit, change the number:
 |---|---|---|
 | centimeters | steps | `100` |
 | millimeters | steps | `10` |
-| meters | steps | `10000` |
-| percents | brightness, from 0 to 255 | `2.55` |
+| percent | brightness, from 0 to 255 | `2.55` |
 | meters | pixels, with 20 pixels for 1 meter | `20` |
 
 * Call `setScale()` first, before the other functions.
-* `go()`, `setTargetSpeed()` and `setAcceleration()` use your unit. `update()` and all the **get** functions use the one of the hardware.
-* A negative scale reverses the direction.
+* `go()`, `setTargetSpeed()` and `setAcceleration()` use your unit. `update()` and all the **get** functions use the unit of the hardware.
+* A negative scale reverses the direction. The value must be able to go below 0: use a `smoothInt`, not a `smooth`.
 
 The example `smooth_scale` shows it without a motor.
 
@@ -274,13 +278,13 @@ If you change the target on the way, the new one may be too close to stop in tim
 As with ramps, you can choose how it calculates, with one line before the `#include`:
 
 	#define SMOOTH_CALC SMOOTH_NOFLOAT
-	#include <Smooth.h>
+	#include <RampSmooth.h>
 
 | Mode | When to choose it |
 |---|---|
 | **SMOOTH_FLOAT** | the default, good for most sketches |
 | **SMOOTH_NOFLOAT** | a faster `update()` on ESP32-C3: 3 µs instead of 14 |
-| **SMOOTH_DOUBLE** | distances above 16 million, on a 32-bit board |
+| **SMOOTH_DOUBLE** | values above 16 million, on a 32-bit board |
 
 * Write the same line in all the files of your sketch.
 * **SMOOTH_NOFLOAT** goes up to 500000 per second, and changes nothing on Uno and Mega.

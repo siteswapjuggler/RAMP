@@ -1,5 +1,5 @@
 #include <Arduino.h>                        // needed for PlatformIO
-#include <Smooth.h>                         // include library
+#include <RampSmooth.h>                     // include library
 
 // Open the Serial Monitor at 115200, then send:
 //   0 to 9   to go to 0, 10, 20... 90. Try to change your mind while the value is moving

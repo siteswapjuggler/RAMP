@@ -1,5 +1,5 @@
 #include <Arduino.h>                        // needed for PlatformIO
-#include <Smooth.h>                         // include library
+#include <RampSmooth.h>                     // include library
 
 // You think in centimeters, a motor counts in steps: the scale translates.
 // Open the Serial Monitor at 115200, then send 0 to 9 to go to 0, 1, 2... 9 cm.

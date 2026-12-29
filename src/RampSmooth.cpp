@@ -1,7 +1,7 @@
 // RAMP library for Arduino
 // initial release by Sylvain GARNAVAULT - 2016/08/07
 
-#include "Smooth.h"
+#include "RampSmooth.h"
 
 /*-----------------------------
  NUMBERS
@@ -104,10 +104,16 @@ static T shift(T _from, N _dist) {
 template <class N> static float shift(float _from, N _dist)   { return _from + _dist; }
 template <class N> static double shift(double _from, N _dist) { return _from + _dist; }
 
-// distance to add before the decimals are cut, to get the nearest value
-template <class T> static float rounding(T)      { return 0.5f; }
-template <>        float rounding(float)  { return 0; }
-template <>        float rounding(double) { return 0; }
+// what to add before the decimals are cut, to get the nearest value
+// above 8388608, a 4-byte number has no decimals: adding 0.5 would change it
+template <class T, class N>
+static N rounding(T, N _val) {
+    if (sizeof(N) == 4 && absolute(_val) >= 8388608) return 0;
+    return _val < 0 ? -0.5f : 0.5f;
+}
+
+template <class N> static N rounding(float, N)  { return 0; }
+template <class N> static N rounding(double, N) { return 0; }
 
 /*-----------------------------
  CLASS CONSTRUCTORS
@@ -132,6 +138,7 @@ void _smooth<T,CALC>::init(T _val) {
     edge    = _val;
     next    = _val;
     turning = false;
+    halted  = false;
     rest    = 0;
     speed   = 0;
     speed0  = 0;
@@ -155,24 +162,24 @@ template <class T, smooth_calc CALC>
 T _smooth<T,CALC>::update() {
     if (!isFinished()) {
         T from;
-        number dist = locate(from);
+        number dist = locate(from, millis());
         val = shift(from, dist);
     }
     return val;
 }
 
 template <class T, smooth_calc CALC>
-typename _smooth<T,CALC>::number _smooth<T,CALC>::elapsed() {
+typename _smooth<T,CALC>::number _smooth<T,CALC>::elapsed(uint32_t _now) {
     number time;
-    toSeconds(millis() - t, time);
+    toSeconds(_now - t, time);
     return time;
 }
 
 // The position is calculated from the start of the move, never from the last update().
 // Rare or irregular updates give the same move.
 template <class T, smooth_calc CALC>
-typename _smooth<T,CALC>::number _smooth<T,CALC>::locate(T& _from) {
-    number time = elapsed();
+typename _smooth<T,CALC>::number _smooth<T,CALC>::locate(T& _from, uint32_t _now) {
+    number time = elapsed(_now);
     number left = total - time;
 
     if (left <= 0 && turning) {                     // stopped at the edge: leave for the real target
@@ -183,7 +190,7 @@ typename _smooth<T,CALC>::number _smooth<T,CALC>::locate(T& _from) {
         speed = 0;
         turning = false;
         plan();
-        time = elapsed();
+        time = elapsed(_now);
         left = total - time;
     }
 
@@ -212,16 +219,15 @@ typename _smooth<T,CALC>::number _smooth<T,CALC>::locate(T& _from) {
  -----------------------------*/
 
 template <class T, smooth_calc CALC>
-T _smooth<T,CALC>::toValue(T _val, number _exact) {
+T _smooth<T,CALC>::toValue(T _val, given _exact) {
     if (scale == 1) return _val;
     _exact = _exact*scale;
-    number more = rounding(_val);
-    return shift((T)0, _exact < 0 ? _exact - more : _exact + more);
+    return shift((T)0, _exact + rounding(_val, _exact));
 }
 
 template <class T, smooth_calc CALC>
-typename _smooth<T,CALC>::number _smooth<T,CALC>::toSpeed(number _val) {
-    return keep(keep(_val)*scale);
+typename _smooth<T,CALC>::number _smooth<T,CALC>::toSpeed(given _val) {
+    return keep((number)(_val*scale));
 }
 
 /*-----------------------------
@@ -242,15 +248,16 @@ typename _smooth<T,CALC>::number _smooth<T,CALC>::stopping() {
 
 template <class T, smooth_calc CALC>
 void _smooth<T,CALC>::restart() {
+    uint32_t now = millis();                        // read once: no time is lost between two moves
     T from = val;
     number dist = 0;
-    if (!isFinished()) dist = locate(from);
+    if (!isFinished()) dist = locate(from, now);
     val  = shift(from, dist);
     rest = dist - distance<number>(from, val);
     A = val;
     if (speed == 0 || ahead(B) >= 0) edge = B;      // otherwise already turning back
     turning = false;
-    t = millis();
+    t = now;
 }
 
 template <class T, smooth_calc CALC>
@@ -302,13 +309,31 @@ void _smooth<T,CALC>::brake(T _end, bool _dead) {
     if (_dead) {
         last  = root(accel, (stopping() - room)*2);
         if (speed < 0) last = -last;
-        time3 = absolute(speed - last)/accel;
     }
-    else time3 = absolute(room*2/speed);
-
+    time3 = absolute(room*2/(speed + last));
     total = time3;
     if (time3 > 0) slow = (speed - last)/time3;
     else if (!turning) finish();
+}
+
+template <class T, smooth_calc CALC>
+void _smooth<T,CALC>::halt() {
+    number need = 0;
+    if (accel > 0 && speed != 0) {
+        number room = ahead(edge);
+        need = stopping();
+        if (mode != SMOOTH_ALLOW && room >= 0 && need > room) {     // too close to stop in time
+            brake(edge, mode == SMOOTH_CLAMP);
+            return;
+        }
+    }
+    B      = shift(A, speed < 0 ? rest - need : rest + need);
+    speed0 = speed;
+    cruise = 0;
+    time1  = need > 0 ? absolute(speed)/accel : need;
+    time3  = 0;
+    total  = time1;
+    if (!(total > 0)) finish();
 }
 
 template <class T, smooth_calc CALC>
@@ -325,6 +350,7 @@ void _smooth<T,CALC>::finish() {
 template <class T, smooth_calc CALC>
 void _smooth<T,CALC>::start(T _val, number _tspeed, number _accel) {
     restart();
+    halted = false;
     tspeed = _tspeed;
     accel  = _accel;
 
@@ -343,19 +369,22 @@ void _smooth<T,CALC>::start(T _val, number _tspeed, number _accel) {
 }
 
 template <class T, smooth_calc CALC>
+void _smooth<T,CALC>::change(number _tspeed, number _accel) {
+    if (!halted) {
+        start(getTarget(), _tspeed, _accel);
+        return;
+    }
+    restart();                                      // after stop(), keep stopping
+    tspeed = _tspeed;
+    accel  = _accel;
+    halt();
+}
+
+template <class T, smooth_calc CALC>
 void _smooth<T,CALC>::stop() {
     if (isFinished()) return;
-    restart();
-    if (accel > 0 && speed != 0) {
-        number room = ahead(edge);
-        number need = stopping();
-        if (mode != SMOOTH_ALLOW && room >= 0 && need > room) brake(edge, mode == SMOOTH_CLAMP);
-        else brake(shift(A, speed < 0 ? rest - need : rest + need), false);
-    }
-    else {
-        B = val;
-        finish();
-    }
+    halted = true;
+    change(tspeed, accel);
 }
 
 /*-----------------------------
@@ -406,18 +435,18 @@ bool _smooth<T,CALC>::isRunning() {
  -----------------------------*/
 
 template <class T, smooth_calc CALC>
-void _smooth<T,CALC>::setTargetSpeed(number _tspeed) {
+void _smooth<T,CALC>::setTargetSpeed(given _tspeed) {
     if (_tspeed == 0) stop();
-    else start(getTarget(), toSpeed(_tspeed), accel);
+    else change(toSpeed(_tspeed), accel);
 }
 
 template <class T, smooth_calc CALC>
-void _smooth<T,CALC>::setAcceleration(number _accel) {
-    start(getTarget(), tspeed, toSpeed(_accel));
+void _smooth<T,CALC>::setAcceleration(given _accel) {
+    change(tspeed, toSpeed(_accel));
 }
 
 template <class T, smooth_calc CALC>
-void _smooth<T,CALC>::setScale(number _scale) {
+void _smooth<T,CALC>::setScale(given _scale) {
     if (_scale != 0) scale = _scale;
 }
 

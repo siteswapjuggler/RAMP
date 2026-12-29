@@ -28,6 +28,7 @@ void _ramp<T>::init(T _val) {
     dur       = 0;
     pos       = 0;
     excess    = 0;
+    curve     = nullptr;
     grain     = 10;
     loop      = ONCEFORWARD;
     speed     = FORWARD;
@@ -118,7 +119,8 @@ T _ramp<T>::update() {
             val = A;
         }
         else {
-            float u = ramp_calc((float)pos/(float)dur,mode);
+            float u = (float)pos/(float)dur;
+            if (u < 1) u = curve(u,mode);           // u can be rounded to 1
             val = ramp_interp(A, B, u);
         }
     }
@@ -193,25 +195,12 @@ rgbColor ramp_interp(rgbColor A, rgbColor B, float u) {
  -----------------------------*/
 
 template <class T>
-T _ramp<T>::go(T _val) {
-    return go(_val,0,NONE);
-}
-
-template <class T>
-T _ramp<T>::go(T _val, unsigned long _dur) {
-    return go(_val,_dur,LINEAR);
-}
-
-template <class T>
-T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode) {
-    return go(_val,_dur,_mode,ONCEFORWARD);
-}
-
-template <class T>
-T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
+__attribute__((noinline))       // a sketch with several go() stays small
+T _ramp<T>::start(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop, ramp_function _curve) {
     A      = val;
     B      = _val;
     mode   = _mode;
+    curve  = _curve;
     dur    = (_mode == NONE) ? 0 : _dur;    // NONE goes straight to the target
     t      = automated ? millis() : 0;
     excess = 0;
@@ -340,10 +329,19 @@ float powin(float k, uint8_t p) {
     return powf(k,p);
 }
 
-float powout(float k, uint8_t p) {
+// inlined in every curve, whereas powout is a public function
+static inline __attribute__((always_inline)) float calc_powout(float k, uint8_t p) {
     return 1-powf(1-k,p);
 }
 
+float powout(float k, uint8_t p) {
+    return calc_powout(k,p);
+}
+
+// on AVR, powf(k,2) and k*k are slightly different: the compiler must not choose
+#ifdef __AVR__
+__attribute__((noinline, noclone))
+#endif
 float powinout(float k, uint8_t p) {
     k *= 2;
     if (k<1)
@@ -360,11 +358,25 @@ static float ramp_sin(float x) { return sinf(x); }
 static float ramp_cos(float x) { return cosf(x); }
 #endif
 
-float ramp_calc(float k, ramp_mode m) {
+// shared by the three BOUNCE modes
+static float bounce_out(float k) {
+    if (k < (1/2.75f))
+        return 7.5625f*k*k;
+    if (k < (2/2.75f)) {
+        k -= 1.5f/2.75f;
+        return 7.5625f*k*k+0.75f;
+    }
+    if (k < (2.5f/2.75f)) {
+        k -= (2.25f/2.75f);
+        return 7.5625f*k*k+0.9375f;
+    }
+    k -= (2.625f/2.75f);
+    return 7.5625f*k*k+0.984375f;
+}
 
-    if (k == 0 || k == 1)
-        return k;
-    
+// body of ramp_any_curve and of every ramp_curve
+static inline __attribute__((always_inline)) float calc_curve(float k, ramp_mode m) {
+
     float a, p, s;
     
     switch (m) {
@@ -372,7 +384,7 @@ float ramp_calc(float k, ramp_mode m) {
             return powin(k,2);
             
         case QUADRATIC_OUT:
-            return powout(k,2);
+            return calc_powout(k,2);
             
         case QUADRATIC_INOUT:
             return powinout(k,2);
@@ -381,7 +393,7 @@ float ramp_calc(float k, ramp_mode m) {
             return powin(k,3);
             
         case CUBIC_OUT:
-            return powout(k,3);
+            return calc_powout(k,3);
             
         case CUBIC_INOUT:
             return powinout(k,3);
@@ -390,7 +402,7 @@ float ramp_calc(float k, ramp_mode m) {
             return powin(k,4);
             
         case QUARTIC_OUT:
-            return powout(k,4);
+            return calc_powout(k,4);
             
         case QUARTIC_INOUT:
             return powinout(k,4);
@@ -399,7 +411,7 @@ float ramp_calc(float k, ramp_mode m) {
             return powin(k,5);
             
         case QUINTIC_OUT:
-            return powout(k,5);
+            return calc_powout(k,5);
             
         case QUINTIC_INOUT:
             return powinout(k,5);
@@ -482,27 +494,16 @@ float ramp_calc(float k, ramp_mode m) {
             return 0.5f*k*k*((s+1)*k+s)+1;
             
         case BOUNCE_IN:
-            return 1-ramp_calc(1-k,BOUNCE_OUT);
+            return 1-bounce_out(1-k);
             
         case BOUNCE_OUT:
-            if (k < (1/2.75f))
-                return 7.5625f*k*k;
-            if (k < (2/2.75f)) {
-                k -= 1.5f/2.75f;
-                return 7.5625f*k*k+0.75f;
-            }
-            if (k < (2.5f/2.75f)) {
-                k -= (2.25f/2.75f);
-                return 7.5625f*k*k+0.9375f;
-            }
-            k -= (2.625f/2.75f);
-            return 7.5625f*k*k+0.984375f;
+            return bounce_out(k);
             
         case BOUNCE_INOUT:
             if (k < 0.5f) {
-                return ramp_calc(k*2,BOUNCE_IN)*0.5f;
+                return (1-bounce_out(1-k*2))*0.5f;
             }
-            return ramp_calc(k*2-1,BOUNCE_OUT)*0.5f+0.5f;
+            return bounce_out(k*2-1)*0.5f+0.5f;
             break;
             
         case LINEAR:
@@ -510,3 +511,60 @@ float ramp_calc(float k, ramp_mode m) {
             return k;
     }
 }
+
+float ramp_calc(float k, ramp_mode m) {
+    if (k == 0 || k == 1)
+        return k;
+    return ramp_any_curve(k,m);
+}
+
+float ramp_any_curve(float k, ramp_mode m) {
+    return calc_curve(k,m);
+}
+
+// M is a constant: the compiler only keeps its own case
+template <ramp_mode M>
+float ramp_curve(float k, ramp_mode) {
+    return calc_curve(k,M);
+}
+
+// on AVR, a section per curve lets the linker remove those that are not used
+#ifdef __AVR__
+#define RAMP_SECTION(M) __attribute__((section(".text.ramp_curve_" #M)))
+#else
+#define RAMP_SECTION(M)
+#endif
+
+#define RAMP_CURVE(M) template RAMP_SECTION(M) float ramp_curve<M>(float, ramp_mode);
+
+RAMP_CURVE(LINEAR)
+RAMP_CURVE(QUADRATIC_IN)
+RAMP_CURVE(QUADRATIC_OUT)
+RAMP_CURVE(QUADRATIC_INOUT)
+RAMP_CURVE(CUBIC_IN)
+RAMP_CURVE(CUBIC_OUT)
+RAMP_CURVE(CUBIC_INOUT)
+RAMP_CURVE(QUARTIC_IN)
+RAMP_CURVE(QUARTIC_OUT)
+RAMP_CURVE(QUARTIC_INOUT)
+RAMP_CURVE(QUINTIC_IN)
+RAMP_CURVE(QUINTIC_OUT)
+RAMP_CURVE(QUINTIC_INOUT)
+RAMP_CURVE(SINUSOIDAL_IN)
+RAMP_CURVE(SINUSOIDAL_OUT)
+RAMP_CURVE(SINUSOIDAL_INOUT)
+RAMP_CURVE(EXPONENTIAL_IN)
+RAMP_CURVE(EXPONENTIAL_OUT)
+RAMP_CURVE(EXPONENTIAL_INOUT)
+RAMP_CURVE(CIRCULAR_IN)
+RAMP_CURVE(CIRCULAR_OUT)
+RAMP_CURVE(CIRCULAR_INOUT)
+RAMP_CURVE(ELASTIC_IN)
+RAMP_CURVE(ELASTIC_OUT)
+RAMP_CURVE(ELASTIC_INOUT)
+RAMP_CURVE(BACK_IN)
+RAMP_CURVE(BACK_OUT)
+RAMP_CURVE(BACK_INOUT)
+RAMP_CURVE(BOUNCE_IN)
+RAMP_CURVE(BOUNCE_OUT)
+RAMP_CURVE(BOUNCE_INOUT)

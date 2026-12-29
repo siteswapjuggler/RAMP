@@ -88,6 +88,54 @@ uint16_t ramp_interp(uint16_t, uint16_t, float);
 uint32_t ramp_interp(uint32_t, uint32_t, float);
 
 /*-----------------------------
+ CURVES
+ -----------------------------*/
+
+// the position is between 0 and 1, both excluded
+float ramp_any_curve(float, ramp_mode);                         // all the curves in a single function
+template <ramp_mode M> float ramp_curve(float, ramp_mode);      // only the curve of the mode M
+typedef float (*ramp_function)(float, ramp_mode);               // address of one of these functions
+
+// with a constant mode, the compiler only keeps the line of this mode,
+// so the sketch only stores the curves it uses
+inline __attribute__((always_inline)) ramp_function ramp_find(ramp_mode _mode) {
+    if (!__builtin_constant_p(_mode)) return ramp_any_curve;    // mode chosen while running
+    switch (_mode) {
+        case QUADRATIC_IN:        return ramp_curve<QUADRATIC_IN>;
+        case QUADRATIC_OUT:       return ramp_curve<QUADRATIC_OUT>;
+        case QUADRATIC_INOUT:     return ramp_curve<QUADRATIC_INOUT>;
+        case CUBIC_IN:            return ramp_curve<CUBIC_IN>;
+        case CUBIC_OUT:           return ramp_curve<CUBIC_OUT>;
+        case CUBIC_INOUT:         return ramp_curve<CUBIC_INOUT>;
+        case QUARTIC_IN:          return ramp_curve<QUARTIC_IN>;
+        case QUARTIC_OUT:         return ramp_curve<QUARTIC_OUT>;
+        case QUARTIC_INOUT:       return ramp_curve<QUARTIC_INOUT>;
+        case QUINTIC_IN:          return ramp_curve<QUINTIC_IN>;
+        case QUINTIC_OUT:         return ramp_curve<QUINTIC_OUT>;
+        case QUINTIC_INOUT:       return ramp_curve<QUINTIC_INOUT>;
+        case SINUSOIDAL_IN:       return ramp_curve<SINUSOIDAL_IN>;
+        case SINUSOIDAL_OUT:      return ramp_curve<SINUSOIDAL_OUT>;
+        case SINUSOIDAL_INOUT:    return ramp_curve<SINUSOIDAL_INOUT>;
+        case EXPONENTIAL_IN:      return ramp_curve<EXPONENTIAL_IN>;
+        case EXPONENTIAL_OUT:     return ramp_curve<EXPONENTIAL_OUT>;
+        case EXPONENTIAL_INOUT:   return ramp_curve<EXPONENTIAL_INOUT>;
+        case CIRCULAR_IN:         return ramp_curve<CIRCULAR_IN>;
+        case CIRCULAR_OUT:        return ramp_curve<CIRCULAR_OUT>;
+        case CIRCULAR_INOUT:      return ramp_curve<CIRCULAR_INOUT>;
+        case ELASTIC_IN:          return ramp_curve<ELASTIC_IN>;
+        case ELASTIC_OUT:         return ramp_curve<ELASTIC_OUT>;
+        case ELASTIC_INOUT:       return ramp_curve<ELASTIC_INOUT>;
+        case BACK_IN:             return ramp_curve<BACK_IN>;
+        case BACK_OUT:            return ramp_curve<BACK_OUT>;
+        case BACK_INOUT:          return ramp_curve<BACK_INOUT>;
+        case BOUNCE_IN:           return ramp_curve<BOUNCE_IN>;
+        case BOUNCE_OUT:          return ramp_curve<BOUNCE_OUT>;
+        case BOUNCE_INOUT:        return ramp_curve<BOUNCE_INOUT>;
+        default:                  return ramp_curve<LINEAR>;
+    }
+}
+
+/*-----------------------------
  CLASS TEMPLATE
  -----------------------------*/
 
@@ -98,6 +146,7 @@ private:
                                                     // or time already elapsed while paused or in manual mode
 	unsigned long grain;							// grain
     unsigned long excess;                           // time elapsed after the end of a round
+    ramp_function curve;                            // function that calculates the ramp mode
     T val, A, B;                            		// actual, origin and destination values
     bool automated;                                 // automatic update or not
     bool paused;                            		// paused or not
@@ -105,6 +154,7 @@ private:
     enum ramp_mode mode;                    		// ramp mode
     enum speed_mode speed;                  		// speed mode
     void init(T);                                   // init ramp
+    T start(T, unsigned long, ramp_mode, loop_mode, ramp_function);     // start ramp, called by go()
     
 public:
     _ramp();                                        // default constructor
@@ -132,6 +182,32 @@ public:
     void setAutomation(bool);                       // set the automation mode
     void setGrain(unsigned long);                   // set the grain (interval beetween updates)
 };
+
+/*-----------------------------
+ RAMP ACTIONS
+ -----------------------------*/
+
+// always inlined in the sketch, where the compiler can see that the mode is a constant
+
+template <class T>
+inline __attribute__((always_inline)) T _ramp<T>::go(T _val) {
+    return go(_val,0,NONE);
+}
+
+template <class T>
+inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur) {
+    return go(_val,_dur,LINEAR);
+}
+
+template <class T>
+inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode) {
+    return go(_val,_dur,_mode,ONCEFORWARD);
+}
+
+template <class T>
+inline __attribute__((always_inline)) T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
+    return start(_val,_dur,_mode,_loop,ramp_find(_mode));
+}
 
 /*-----------------------------
  CLASS ALIAS

@@ -19,7 +19,7 @@ union rgbColor {
     uint8_t _;
   };
   rgbColor(uint32_t v=0) : value(v & 0x00FFFFFF) {}
-  operator uint32_t() const { return value; }
+  operator uint32_t() const { return value & 0x00FFFFFF; }
 };
 
 inline uint8_t rgb_scale8(uint8_t c, float k) {

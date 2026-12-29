@@ -97,6 +97,7 @@ private:
     unsigned long pos, dur, t;                 		// ramp position, duration and time of the last update,
                                                     // or time already elapsed while paused or in manual mode
 	unsigned long grain;							// grain
+    unsigned long excess;                           // time elapsed after the end of a round
     T val, A, B;                            		// actual, origin and destination values
     bool automated;                                 // automatic update or not
     bool paused;                            		// paused or not

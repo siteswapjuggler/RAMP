@@ -27,6 +27,7 @@ void _ramp<T>::init(T _val) {
     t         = millis();
     dur       = 0;
     pos       = 0;
+    excess    = 0;
     grain     = 10;
     loop      = ONCEFORWARD;
     speed     = FORWARD;
@@ -55,21 +56,24 @@ T _ramp<T>::update() {
         t = newTime;
 
         if (isFinished()) {
+            // loops: the excess of a round belongs to the next one
             switch (loop) {
                 case LOOPFORWARD:
-                    pos = 0;
+                    pos = excess;
                     break;
                 case LOOPBACKWARD:
-                    pos = dur;
+                    pos = dur - excess;
                     break;
                 case FORTHANDBACK:
                 case BACKANDFORTH:
                     switch (speed) {
                         case FORWARD:
                             speed = BACKWARD;
+                            pos = dur - excess;
                             break;
                         case BACKWARD:
                             speed = FORWARD;
+                            pos = excess;
                             break;
                     }
                     break;
@@ -81,8 +85,6 @@ T _ramp<T>::update() {
             }
         }        
 
-        unsigned long excess = 0;       // time elapsed after the end of the ramp
-        
         // update ramp position within limits
         switch (speed) {
             case FORWARD:
@@ -105,10 +107,8 @@ T _ramp<T>::update() {
                 break;
         }
 
-        // loops: leave the excess to the next update, unless it lasts a whole round
-        if (automated and loop != ONCEFORWARD and loop != ONCEBACKWARD and excess < dur) {
-            t -= excess;
-        }
+        // no catch-up after a whole round, nor in manual mode
+        if (!automated or excess >= dur) excess = 0;
 
         // update value according to the new position, both ends are exact
         if (pos == dur or A == B) {
@@ -214,6 +214,7 @@ T _ramp<T>::go(T _val, unsigned long _dur, ramp_mode _mode, loop_mode _loop) {
     mode   = _mode;
     dur    = (_mode == NONE) ? 0 : _dur;    // NONE goes straight to the target
     t      = automated ? millis() : 0;
+    excess = 0;
     
     if (dur == 0) val  = B;
     
